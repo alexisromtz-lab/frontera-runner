@@ -343,10 +343,10 @@ something older than the manifest.
 
 ```bash
 # the wheel attached to the release, built from a clean export of the tag
-uvx --from https://github.com/alexisromtz-lab/frontera-runner/releases/download/v0.2.5/frontera_runner-0.2.5-py3-none-any.whl \
+uvx --from https://github.com/alexisromtz-lab/frontera-runner/releases/download/v0.2.6/frontera_runner-0.2.6-py3-none-any.whl \
     ceros-implicitos .     # RC 1 · 3 zeros on ts-py-anchor-guard@b2897fe, cold, under `env -i`
 # or the tag itself
-uvx --from git+https://github.com/alexisromtz-lab/frontera-runner@v0.2.5 ceros-implicitos .
+uvx --from git+https://github.com/alexisromtz-lab/frontera-runner@v0.2.6 ceros-implicitos .
 ```
 
 Both lines need [`uv`](https://docs.astral.sh/uv/getting-started/installation/), and that is the
@@ -367,8 +367,8 @@ The pin is a version for the same reason the workflow pins a tag: a census is ev
 tree that was measured, and nothing else. A tag publishes itself to the index on push
 ([`publicar.yml`](.github/workflows/publicar.yml), OIDC, no stored token) and refuses to publish
 when the tag and the manifest disagree: the run is red and says what it is missing, and the index
-never ends up carrying a version whose tree is not the one tagged. In this file `0.2.5` is the tree
-that the tag `v0.2.5` and the workflow default below also name.
+never ends up carrying a version whose tree is not the one tagged. In this file `0.2.6` is the tree
+that the tag `v0.2.6` and the workflow default below also name.
 
 The whole act — checkout with full history, the interpreter, the install, the base tree as a
 worktree, the invocation — is published as a reusable workflow. Adoption is one reference:
@@ -378,7 +378,7 @@ worktree, the invocation — is published as a reusable workflow. Adoption is on
 on: [pull_request]
 jobs:
   ceros:
-    uses: alexisromtz-lab/frontera-runner/.github/workflows/reusable-ceros.yml@v0.2.5
+    uses: alexisromtz-lab/frontera-runner/.github/workflows/reusable-ceros.yml@v0.2.6
     with:
       excluir: "bench,tests"      # optional: declared scope, not a waiver
 ```
@@ -394,7 +394,7 @@ jobs:
     steps:
       - uses: actions/checkout@v4
         with: { fetch-depth: 0 }
-      - run: python -m pip install --quiet "git+https://github.com/alexisromtz-lab/frontera-runner@v0.2.5"
+      - run: python -m pip install --quiet "git+https://github.com/alexisromtz-lab/frontera-runner@v0.2.6"
       - run: git worktree add --detach /tmp/base "${{ github.event.pull_request.base.sha }}"
       - run: ceros-implicitos --base /tmp/base .
 ```
@@ -444,7 +444,7 @@ the copy and for the reference.
 The third consumer is the one that found the last defect. In `git-complement-audit` a declaration
 copied from the source file —`registro.get("saldo", 0)`— left the gate red, because the node was
 compared as `ast.unparse` renders it, `registro.get('saldo', 0)`, and the delta table never prints
-the expression to copy. `v0.2.5` compares the declaration as an expression, so both spellings
+the expression to copy. `v0.2.6` compares the declaration as an expression, so both spellings
 excuse and a declaration that merely looks alike still does not: green through the reference at
 [runs/46161720615](https://github.com/alexisromtz-lab/git-complement-audit/actions/runs/46161720615),
 and the four-cell matrix — undeclared `1`, source spelling `0`, `ast.unparse` spelling `0`,
@@ -550,19 +550,37 @@ report an instrument that cannot read the tree instead of averaging it away. `st
 —10 364 files, `04884fb`, 2026-11-28, `env -i`, four instruments composed by `uvx --from … --with …`
 and nothing else on the machine— made exactly that visible:
 
-| instrument | state | reason |
+| instrument | state, 0.2.5 | reason |
 |---|---|---|
 | `git-complement-audit` | APLICABLE | ran, 0 findings |
 | `test-ordinal-ratchet` | APLICABLE | ran, 0 findings |
 | `ts-py-anchor-guard` | NO_APLICABLE | `SIN_MANIFIESTO_DE_ANCLA` — it measures declared anchors, and this tree declares none |
 | `fiber-ast-lint` | `NO_MEDIDO` | `FALLA ANALISIS e2e_playwright/compilation_error_dialog.py: SyntaxError` |
 
-Receipt seal `sha256:bee1106d…`. The last row is not the boundary failing: it is the boundary
-working. One deliberately broken fixture, kept on purpose by the tree that owns it, aborts that
-instrument and takes the whole 10 364-file census with it, so the honest answer is
-`NO_MEDIDO` — a state that names its reason, not a zero. The file that voids it is reported as a
-defect of the instrument, with the two-file reproduction, in
-[`fiber-ast-lint#7`](https://github.com/alexisromtz-lab/fiber-ast-lint/issues/7).
+Receipt seal `sha256:bee1106d…`. The last row is the boundary failing, and it took a second
+measurement to see it. `fiber-ast-lint` answers `4` when it measured and will not certify, and its
+payload says how much it did read. Run on its own, with the published wheel, on two trees nobody
+here owns:
+
+| tree | exit | files read | sites | findings | files it could not parse |
+|---|---|---|---|---|---|
+| `psf/black` `573c81e` | 4 | 449 | 474 | 3 | 6 |
+| `PyCQA/pylint` `c85c638` | 4 | 2 495 | 1 829 | 3 | 44 |
+
+`reconcilia` and `certifica` are both `true` in those payloads: the instrument's accounting closes,
+and what it withholds is a signature over a census with a hole in it. So `4` is neither a zero nor an
+absence — it is a measurement that names what it could not read. `0.2.5` mapped that one code to
+`NO_MEDIDO` and returned before parsing stdout, which turned 2 495 files and 3 findings into a hole
+whose only evidence was a truncated stack of `SyntaxError` lines. That loss was ours, and
+[`fiber-ast-lint#7`](https://github.com/alexisromtz-lab/fiber-ast-lint/issues/7) — filed against the
+instrument — now carries the correction rather than the accusation.
+
+From `0.2.6` the boundary reads the payload anyway: the row stays `APLICABLE`, `razon` starts with
+`CENSO_PARCIAL`, the denominator gains `sin_certificar`, and the markdown names the files that could
+not be parsed. A partial census never comes out green — `0` still means the census closed — but its
+numbers survive their hole, which is what `ceros-implicitos` already did with django's broken
+fixture. On this same `streamlit/streamlit` tree at `04884fb`, measured with this revision, the
+answer stops being `NO_MEDIDO` and becomes 9 findings for `fiber-ast-lint` plus 1 declared unread file.
 
 `ceros-implicitos`, above, is the same doctrine already implemented: django's unparsable fixture
 becomes an `ilegibles` entry and the other 2 921 files are still counted. Two instruments, one
@@ -673,7 +691,7 @@ the audit's own checkout, the ratchet's own checkout) saved 0–8 %.
 
 ## Tests
 
-Standard library only, 115 tests, four fake instruments written to a temporary
+Standard library only, 120 tests, four fake instruments written to a temporary
 `--raiz` so the subprocess boundary is exercised rather than mocked:
 
 ```

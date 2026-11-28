@@ -262,6 +262,61 @@ class ContratoDeRC(Base):
             shutil.rmtree(caja, ignore_errors=True)
 
 
+class CensoParcial(Base):
+    """A code that means "measured, not certified" publishes its census; it is not a hole."""
+
+    #: The census `fiber-ast-lint` v0.6.1 answers with exit code 4 on `psf/black@573c81e`
+    #: (measured 2026-11-28). Read as a hole it discards 449 files, 474 sites and 3 findings;
+    #: read as a census it publishes them with its 6 unparsable fixtures named as the hole.
+    BLACK_CON_RC4 = {"archivos": 449, "fallas": 6, "for_medidos": 474,
+                     "candidatos": apoyo.HALLAZGOS["fiber-ast-lint"]}
+
+    def test_el_censo_parcial_se_publica_y_su_hueco_viaja(self):
+        s = self.sujeto()
+        s.responder("fiber-ast-lint", rc=4, salida=self.BLACK_CON_RC4)
+        r = self.medir(s)
+        registro = self.ejecutor(r, "fiber-ast-lint")
+        self.assertEqual(registro["estado"], runner.APLICABLE)
+        self.assertEqual(registro["rc"], 4)
+        self.assertEqual(registro["hallazgos"], 1)
+        self.assertEqual(registro["censo_parcial"], {"rc": 4, "ilegibles": 6})
+        self.assertTrue(registro["razon"].startswith("CENSO_PARCIAL"), registro["razon"])
+        self.assertEqual(r["denominador"]["sin_certificar"], 1)
+
+    def test_el_censo_parcial_no_sale_verde_ni_sin_hallazgos(self):
+        """The number that matters: a census with a hole is never `0`, even when it finds nothing."""
+        s = self.sujeto()
+        s.responder("fiber-ast-lint", rc=4,
+                    salida={"archivos": 449, "fallas": 6, "for_medidos": 474, "candidatos": []})
+        r = self.medir(s)
+        self.assertEqual(self.ejecutor(r, "fiber-ast-lint")["hallazgos"], 0)
+        self.assertEqual(recibo.salida_global(r), (2, "HUECO_DE_MEDICION"))
+
+    def test_un_hueco_sin_numero_no_se_lee_como_cero(self):
+        s = self.sujeto()
+        s.responder("fiber-ast-lint", rc=4, salida={"archivos": 3, "candidatos": []})
+        registro = self.ejecutor(self.medir(s), "fiber-ast-lint")
+        self.assertEqual(registro["estado"], runner.APLICABLE)
+        self.assertIsNone(registro["censo_parcial"]["ilegibles"])
+        self.assertNotIn("archivos ilegibles: `0`", render.markdown(self.medir(s)))
+
+    def test_el_parcial_no_abre_la_puerta_a_los_demas_codigos(self):
+        """`parcial` names one code per instrument; every other undeclared code still aborts."""
+        s = self.sujeto()
+        s.responder("fiber-ast-lint", rc=7, salida=self.BLACK_CON_RC4)
+        registro = self.ejecutor(self.medir(s), "fiber-ast-lint")
+        self.assertEqual(registro["estado"], runner.NO_MEDIDO)
+        self.assertTrue(registro["razon"].startswith("RC_NO_DECLARADO"), registro["razon"])
+        self.assertIsNone(registro["censo_parcial"])
+
+    def test_el_censo_parcial_se_nombra_en_el_markdown(self):
+        s = self.sujeto()
+        s.responder("fiber-ast-lint", rc=4, salida=self.BLACK_CON_RC4)
+        texto = render.markdown(self.medir(s))
+        self.assertIn("censo parcial", texto)
+        self.assertIn("archivos ilegibles: `6`", texto)
+
+
 class Identidades(Base):
     """H0_Recibo_Unificado_PR: seal, determinism, declared identities, bounded render."""
 

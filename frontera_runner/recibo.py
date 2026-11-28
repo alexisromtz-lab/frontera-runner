@@ -208,11 +208,17 @@ def _denominador(ejecutores: dict) -> dict:
                 con += 1
             else:
                 sin += 1
+    # A partial census is applicable -- its numbers were read -- and still not a closed
+    # measurement. It is counted inside `aplicables`, never beside it, so the partition over
+    # instruments keeps closing; this key says how many of those carry a declared hole.
+    parciales = sum(1 for r in ejecutores.values()
+                    if r["estado"] == APLICABLE and r.get("censo_parcial"))
     return {
         "instrumentos": len(ejecutores),
         "aplicables": cuenta[APLICABLE],
         "con_hallazgos": con,
         "sin_hallazgos": sin,
+        "sin_certificar": parciales,
         "no_aplicables": cuenta[NO_APLICABLE],
         "no_medidos": cuenta[NO_MEDIDO],
         "no_ejecutados": cuenta[NO_EJECUTADO],
@@ -295,7 +301,8 @@ def salida_global(recibo: dict) -> tuple[int, str]:
 
     Precedence is declared: a body whose seal or whose laws do not close is `3`, never a verdict,
     because then nothing below it is worth reading. Then a subject with nothing measurable is `2`,
-    a finding is `1` because it is actionable, and anything unmeasured keeps the run at `2`.
+    a finding is `1` because it is actionable, and anything unmeasured -- including a census the
+    instrument published without certifying it -- keeps the run at `2`.
     """
     if not verificar(recibo):
         return 3, "RECIBO_INCONSISTENTE"
@@ -306,7 +313,8 @@ def salida_global(recibo: dict) -> tuple[int, str]:
         return 2, "SIN_SUPERFICIE"
     if denominador["con_hallazgos"]:
         return 1, "CON_HALLAZGOS"
-    if denominador["no_medidos"] or denominador["no_ejecutados"]:
+    if (denominador["no_medidos"] or denominador["no_ejecutados"]
+            or denominador.get("sin_certificar")):
         return 2, "HUECO_DE_MEDICION"
     return 0, "SIN_HALLAZGOS"
 

@@ -91,7 +91,8 @@ def _sin_ejecutar(instrumento: inst.Instrumento, estado: str, razon: str,
                      "commit": None, "huella": None, "procedencia": None, "pin": None,
                      "salida_sha256": None, "denominador": {}, "hallazgos": None,
                      "hallazgos_declarados": None, "unidad_declarada": instrumento.unidad,
-                     "huellas_de_hallazgo": None, "identidades_reconcilian": None})
+                     "huellas_de_hallazgo": None, "identidades_reconcilian": None,
+                     "censo_parcial": None})
     if resolucion:
         registro.update({k: resolucion.get(k) for k in
                          ("version", "commit", "huella", "procedencia", "pin")})
@@ -206,7 +207,8 @@ def ejecutar(instrumento: inst.Instrumento, sujeto: str, raiz: str | None, triaj
                      "modo_resolucion": resolucion["modo"],
                      "denominador": {}, "hallazgos": None, "hallazgos_declarados": None,
                      "unidad_declarada": instrumento.unidad, "huellas_de_hallazgo": None,
-                     "identidades_reconcilian": None, "salida_sha256": None})
+                     "identidades_reconcilian": None, "censo_parcial": None,
+                     "salida_sha256": None})
 
     try:
         hecho = subprocess.run(argv, cwd=sujeto,
@@ -225,10 +227,14 @@ def ejecutar(instrumento: inst.Instrumento, sujeto: str, raiz: str | None, triaj
 
     clase, etiqueta = instrumento.rc_contrato.get(hecho.returncode, (NO_MEDIDO, "RC_NO_DECLARADO"))
     registro["rc"] = hecho.returncode
+    # A "partial" code is a census with a declared hole, so the payload is read instead of thrown
+    # away. The run still cannot come out green -- the hole travels -- but the numbers the
+    # instrument did produce are published, hole included.
+    parcial = hecho.returncode in instrumento.parcial
     if clase == inst.SIN_SUJETO:
         registro.update({"estado": NO_APLICABLE, "razon": f"EL_INSTRUMENTO_NO_VIO_SUJETO: {etiqueta}"})
         return registro
-    if clase == NO_MEDIDO:
+    if clase == NO_MEDIDO and not parcial:
         detalle = _limpiar((hecho.stderr or b"").decode("utf-8", "replace").strip(),
                            *rutas_a_limpiar)
         razon = f"{etiqueta}" if not detalle else f"{etiqueta}: {detalle}"
@@ -289,6 +295,12 @@ def ejecutar(instrumento: inst.Instrumento, sujeto: str, raiz: str | None, triaj
         "huellas_de_hallazgo": nombres,
         "identidades_reconcilian": True,
     })
+    if parcial:
+        ilegibles = instrumento.ilegibles(salida) if instrumento.ilegibles is not None else None
+        registro.update({
+            "razon": f"CENSO_PARCIAL: {etiqueta}",
+            "censo_parcial": {"rc": hecho.returncode, "ilegibles": ilegibles},
+        })
     return registro
 
 

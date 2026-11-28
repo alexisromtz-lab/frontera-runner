@@ -92,6 +92,15 @@ class Instrumento:
     #: How the named census is reconciled with the instrument's own count. `None` means
     #: "same number", which is right wherever the instrument counts what it lists.
     reconciliar: Callable[[Mapping, list[str]], bool] | None = None
+    #: Codes that mean "measured, but the instrument withholds its certification": a census with
+    #: a declared hole, not a hole in place of a census. Measured 2026-11-28 on `psf/black`, whose
+    #: exit code 4 carries 449 files read, 474 sites, 3 candidates and 6 unparsable fixtures. The
+    #: boundary publishes those numbers and keeps the run out of green; discarding them reports a
+    #: hole where there is a measurement, which is the reading that helps nobody.
+    parcial: frozenset[int] = frozenset()
+    #: How many files the instrument could not read. `None` means it does not say, and then the
+    #: hole travels without a number instead of with a zero nobody measured.
+    ilegibles: Callable[[Mapping], int | None] | None = None
     #: The published release asset that makes this instrument installable without a clone,
     #: pinned by tag to the bytes the contract above was measured against. Empty means the
     #: instrument has no published bytes, and then an absent one gets no remedy: a dead end
@@ -316,7 +325,7 @@ INSTRUMENTOS: tuple[Instrumento, ...] = (
             0: (SIN_HALLAZGOS, "ningun candidato"),
             1: (CON_HALLAZGOS, "candidatos a revisar"),
             2: (SIN_SUJETO, "universo vacio: ningun archivo Python analizado"),
-            4: (NO_MEDIDO, "el instrumento no reconcilia"),
+            4: (NO_MEDIDO, "midio, pero no certifica: algun archivo no parsea"),
         },
         denominador=_fibras_denominador,
         # An empty list is a measurement; a missing key is not, and `or []` would blur them.
@@ -324,6 +333,14 @@ INSTRUMENTOS: tuple[Instrumento, ...] = (
         identidades=_fibras_identidades,
         rueda="https://github.com/alexisromtz-lab/fiber-ast-lint/releases/download/"
               "v0.6.1/fiber_ast_lint-0.6.1-py3-none-any.whl",
+        # `4` no es un cero: el instrumento mide y no certifica porque algun archivo no parsea.
+        # Medido el 28-Nov-2026 sobre los bytes de v0.6.1: `psf/black@573c81e` devuelve 449
+        # archivos leidos, 474 sitios, 3 candidatos y 6 fixtures ilegibles; `PyCQA/pylint@c85c638`
+        # devuelve 2 495 archivos, 1 829 sitios, 3 candidatos y 44 ilegibles. En los dos casos el
+        # instrumento reconcilia y certifica (`reconcilia: true`) y el agujero es una lista de
+        # archivos. Su `fallas` es el numero de ilegibles, y viaja con el censo.
+        parcial=frozenset({4}),
+        ilegibles=lambda s: s.get("fallas") if isinstance(s.get("fallas"), int) else None,
     ),
     Instrumento(
         nombre="test-ordinal-ratchet",
