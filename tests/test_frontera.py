@@ -207,6 +207,30 @@ class ContratoDeRC(Base):
         self.assertEqual(registro["denominador"], {"archivos_python": 3, "sitios_medidos": 5})
         self.assertEqual(recibo.salida_global(r), (1, "CON_HALLAZGOS"))
 
+    def test_un_candidato_de_modulo_se_nombra_como_lo_nombra_el_instrumento(self):
+        """Module scope is a scope, not a missing name: `torproject/stem` lost its census to it."""
+        s = self.sujeto()
+        dos = apoyo.HALLAZGOS["fiber-ast-lint"][0]
+        s.responder("fiber-ast-lint", rc=1, salida={
+            "archivos": 2, "for_medidos": 2,
+            "candidatos": [dict(dos, qualname="", funcion=""),
+                           dict(dos, archivo="src/otra.py")]})
+        registro = self.ejecutor(self.medir(s), "fiber-ast-lint")
+        self.assertEqual(registro["estado"], runner.APLICABLE)
+        self.assertEqual(registro["hallazgos"], 2)
+        self.assertIn(inst.AMBITO_MODULO, registro["huellas_de_hallazgo"][0])
+
+    def test_un_campo_ausente_sigue_sin_nombre(self):
+        """Widening the scope did not widen the contract: an empty family is still no identity."""
+        s = self.sujeto()
+        dos = apoyo.HALLAZGOS["fiber-ast-lint"][0]
+        s.responder("fiber-ast-lint", rc=1, salida={
+            "archivos": 1, "for_medidos": 1,
+            "candidatos": [dict(dos, qualname="", funcion="", familia="")]})
+        registro = self.ejecutor(self.medir(s), "fiber-ast-lint")
+        self.assertEqual(registro["estado"], runner.NO_MEDIDO)
+        self.assertEqual(registro["razon"], "SALIDA_SIN_IDENTIDADES")
+
     def test_contador_sin_nombres_no_es_un_numero_que_se_pueda_restar(self):
         """A count the runner cannot break into names is a number no diff can act on."""
         s = self.sujeto()
