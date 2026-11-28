@@ -18,15 +18,19 @@ Dos capas, a proposito:
 
 from __future__ import annotations
 
+import hashlib
+import io
 import json
 import os
 import pathlib
 import re
 import subprocess
 import sys
+import tempfile
 import tomllib
 import unittest
 import urllib.request
+import zipfile
 
 RAIZ = pathlib.Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(RAIZ))
@@ -383,6 +387,70 @@ class ElAnclaSigueSiendoVerdad(unittest.TestCase):
                 estado, cuerpo = self.traer(url)
                 self.assertEqual(estado, 200)
                 self.assertGreater(len(cuerpo), 0, "el asset %s responde vacio" % url)
+
+    def test_el_artefacto_publicado_corre_y_dice_lo_mismo(self):
+        """HTTP 200 no es un artefacto que corra: se baja, se coteja su digesto y se ejecuta.
+
+        El wheel publicado es el instrumento que un tercero instala. Se descomprime en un
+        directorio temporal —sin `pip`, sin red mas alla de la descarga— y se corre desde ahi
+        bajo un entorno vacio, comparando su salida con la del arbol: si divergen, el Release
+        y `main` no son el mismo instrumento.
+        """
+        urls = sorted(set(WHEELS_DE_RELEASE.findall(self.texto)))
+        self.assertNotEqual(urls, [], "el README no cita ningun asset de Release")
+        sujeto = "import json\n\n\ndef leer(ruta):\n    datos = json.loads(open(ruta).read())\n    return datos.get(\"saldo\", 0)\n"
+        for url in urls:
+            with self.subTest(asset=url):
+                nombre = url.rsplit("/", 1)[-1]
+                estado, cuerpo = self.traer(url)
+                self.assertEqual(estado, 200)
+                _, sumas = self.traer(url.rsplit("/", 1)[0] + "/SHA256SUMS.txt")
+                publicado = {}
+                for renglon in sumas.decode("utf-8").splitlines():
+                    partes = renglon.split()
+                    if len(partes) == 2:
+                        publicado[partes[1].lstrip("*")] = partes[0]
+                self.assertIn(nombre, publicado, "SHA256SUMS.txt no cubre `%s`" % nombre)
+                self.assertEqual(
+                    hashlib.sha256(cuerpo).hexdigest(),
+                    publicado[nombre],
+                    "el digesto del asset no coincide con SHA256SUMS.txt",
+                )
+                with tempfile.TemporaryDirectory() as tmp:
+                    raiz = pathlib.Path(tmp)
+                    with zipfile.ZipFile(io.BytesIO(cuerpo)) as paquete:
+                        paquete.extractall(raiz)
+                    arbusto = raiz / "sujeto"
+                    arbusto.mkdir()
+                    (arbusto / "app.py").write_text(sujeto, encoding="utf-8")
+                    ajeno = self.correr(raiz, arbusto)
+                    propio = self.correr(RAIZ, arbusto)
+                self.assertEqual(
+                    ajeno.returncode,
+                    1,
+                    "el wheel publicado existe y no censa el cero del sujeto: %s"
+                    % ((ajeno.stderr.strip() or ajeno.stdout.strip())[:400]),
+                )
+                self.assertEqual(
+                    (ajeno.returncode, ajeno.stdout),
+                    (propio.returncode, propio.stdout),
+                    "el instrumento publicado y el del arbol no dicen lo mismo sobre el mismo sujeto",
+                )
+
+    @staticmethod
+    def correr(donde, arbusto):
+        """Corre `ceros-implicitos` desde `donde` sobre `arbusto`, con el entorno reducido."""
+        return subprocess.run(
+            [sys.executable, "-B", "-m", "frontera_runner.ceros", str(arbusto)],
+            cwd=str(donde),
+            env={
+                "PYTHONPATH": str(donde),
+                "PATH": os.environ.get("PATH", "/usr/bin:/bin"),
+                "HOME": os.environ.get("HOME", "/tmp"),
+            },
+            capture_output=True,
+            text=True,
+        )
 
 
 if __name__ == "__main__":

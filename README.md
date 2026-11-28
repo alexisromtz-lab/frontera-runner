@@ -480,7 +480,7 @@ the audit's own checkout, the ratchet's own checkout) saved 0–8 %.
 
 ## Tests
 
-Standard library only, ninety-seven tests, four fake instruments written to a temporary `--raiz` so
+Standard library only, ninety-eight tests, four fake instruments written to a temporary `--raiz` so
 the subprocess boundary is exercised rather than mocked:
 
 ```
@@ -514,7 +514,12 @@ whose dated measurement is declared in the README; and checks that the number of
 this section is the number the loader discovers. Its falsifier mutates the text five ways — a bare
 index install, an index install with no dated anchor, a stale tag, a wheel that is not the PEP 427
 name, an inflated count — and requires five reds. The remote half is opt-in, `FRONTERA_VERIFICAR_EXTERNO=1`,
-because a test that reaches the network in every run changes its verdict outside this tree.
+because a test that reaches the network in every run changes its verdict outside this tree. When it
+is on, it does not stop at HTTP 200: it downloads the published wheel, matches its digest against
+`SHA256SUMS.txt`, unpacks it into a temporary directory — no `pip`, no environment beyond the URL —
+and runs the census from there over a subject with one known zero, requiring the same verdict and
+the same bytes the tree's own instrument produces. An artifact that answers 200 and does not run is
+one more document that lies.
 
 ## Boundaries
 
