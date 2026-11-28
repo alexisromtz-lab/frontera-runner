@@ -343,10 +343,10 @@ something older than the manifest.
 
 ```bash
 # the wheel attached to the release, built from a clean export of the tag
-uvx --from https://github.com/alexisromtz-lab/frontera-runner/releases/download/v0.2.6/frontera_runner-0.2.6-py3-none-any.whl \
+uvx --from https://github.com/alexisromtz-lab/frontera-runner/releases/download/v0.2.7/frontera_runner-0.2.7-py3-none-any.whl \
     ceros-implicitos .     # RC 1 · 3 zeros on ts-py-anchor-guard@b2897fe, cold, under `env -i`
 # or the tag itself
-uvx --from git+https://github.com/alexisromtz-lab/frontera-runner@v0.2.6 ceros-implicitos .
+uvx --from git+https://github.com/alexisromtz-lab/frontera-runner@v0.2.7 ceros-implicitos .
 ```
 
 Both lines need [`uv`](https://docs.astral.sh/uv/getting-started/installation/), and that is the
@@ -367,8 +367,8 @@ The pin is a version for the same reason the workflow pins a tag: a census is ev
 tree that was measured, and nothing else. A tag publishes itself to the index on push
 ([`publicar.yml`](.github/workflows/publicar.yml), OIDC, no stored token) and refuses to publish
 when the tag and the manifest disagree: the run is red and says what it is missing, and the index
-never ends up carrying a version whose tree is not the one tagged. In this file `0.2.6` is the tree
-that the tag `v0.2.6` and the workflow default below also name.
+never ends up carrying a version whose tree is not the one tagged. In this file `0.2.7` is the tree
+that the tag `v0.2.7` and the workflow default below also name.
 
 The whole act — checkout with full history, the interpreter, the install, the base tree as a
 worktree, the invocation — is published as a reusable workflow. Adoption is one reference:
@@ -378,7 +378,7 @@ worktree, the invocation — is published as a reusable workflow. Adoption is on
 on: [pull_request]
 jobs:
   ceros:
-    uses: alexisromtz-lab/frontera-runner/.github/workflows/reusable-ceros.yml@v0.2.6
+    uses: alexisromtz-lab/frontera-runner/.github/workflows/reusable-ceros.yml@v0.2.7
     with:
       excluir: "bench,tests"      # optional: declared scope, not a waiver
 ```
@@ -394,7 +394,7 @@ jobs:
     steps:
       - uses: actions/checkout@v4
         with: { fetch-depth: 0 }
-      - run: python -m pip install --quiet "git+https://github.com/alexisromtz-lab/frontera-runner@v0.2.6"
+      - run: python -m pip install --quiet "git+https://github.com/alexisromtz-lab/frontera-runner@v0.2.7"
       - run: git worktree add --detach /tmp/base "${{ github.event.pull_request.base.sha }}"
       - run: ceros-implicitos --base /tmp/base .
 ```
@@ -444,7 +444,7 @@ the copy and for the reference.
 The third consumer is the one that found the last defect. In `git-complement-audit` a declaration
 copied from the source file —`registro.get("saldo", 0)`— left the gate red, because the node was
 compared as `ast.unparse` renders it, `registro.get('saldo', 0)`, and the delta table never prints
-the expression to copy. `v0.2.6` compares the declaration as an expression, so both spellings
+the expression to copy. `0.2.6` compares the declaration as an expression, so both spellings
 excuse and a declaration that merely looks alike still does not: green through the reference at
 [runs/46161720615](https://github.com/alexisromtz-lab/git-complement-audit/actions/runs/46161720615),
 and the four-cell matrix — undeclared `1`, source spelling `0`, `ast.unparse` spelling `0`,
@@ -575,7 +575,7 @@ whose only evidence was a truncated stack of `SyntaxError` lines. That loss was 
 [`fiber-ast-lint#7`](https://github.com/alexisromtz-lab/fiber-ast-lint/issues/7) — filed against the
 instrument — now carries the correction rather than the accusation.
 
-From `0.2.6` the boundary reads the payload anyway: the row stays `APLICABLE`, `razon` starts with
+From `0.2.6` —and `0.2.7` keeps— the boundary reads the payload anyway: the row stays `APLICABLE`, `razon` starts with
 `CENSO_PARCIAL`, the denominator gains `sin_certificar`, and the markdown names the files that could
 not be parsed. A partial census never comes out green — `0` still means the census closed — but its
 numbers survive their hole, which is what `ceros-implicitos` already did with django's broken
@@ -592,6 +592,42 @@ The other direction is also measured. `torproject/stem` —483 files, 219 of Pyt
 `NO_MEDIDO` for the whole census because one module-scope candidate carried an empty `qualname`;
 the instrument's own token for that scope is `<modulo>`, and that is what the boundary now accepts
 instead of discarding nine rows over one unnamed field.
+### Ten repositories nobody here owns, one table
+
+Counting is where a boundary lies without knowing it. This frontier decided whether a suite existed
+by looking at the file's name, and `tests/tests_tqdm.py` is not `test_*.py`. So `tqdm/tqdm` —68
+modules of Python, 21 files under `tests/`— was refused as `SIN_ARCHIVOS_DE_PRUEBA`: a zero of the
+walk read as a zero of the subject. From `0.2.7` the walk counts a test file by naming **or** by
+living under a directory called `test`, `tests` or `__tests__`, and it publishes the disagreement
+when the instrument it admitted then answers "no subject". Ten trees, `env -i`, four instruments
+composed by `uvx --from … --with …`, one wheel built from the tree this tag names, 2026-11-28:
+
+| tree | `.py` | test files | `fiber-ast-lint` candidates | files it could not parse | `test-ordinal-ratchet` | RC | seal |
+|---|---|---|---|---|---|---|---|
+| `PyCQA/pylint` `c85c638` | 2 537 | 1 411 | 3 | 44 | APLICABLE | 1 | `sha256:9f7da014…` |
+| `scrapy/scrapy` `d2052b8` | 557 | 337 | 5 | 0 | APLICABLE | 1 | `sha256:488ed09e…` |
+| `celery/celery` `acb1428` | 459 | 196 | 1 | 0 | APLICABLE | 1 | `sha256:6f54d2ff…` |
+| `psf/black` `573c81e` | 455 | 398 | 3 | 6 | APLICABLE | 1 | `sha256:2fea5832…` |
+| `pallets/flask` `49943b5` | 83 | 48 | 1 | 0 | APLICABLE | 1 | `sha256:03b970c3…` |
+| `paramiko/paramiko` `0e9ccb9` | 70 | 24 | 0 | 0 | APLICABLE | 0 | `sha256:0a56d5dc…` |
+| `tqdm/tqdm` `9cf5a12` | 68 | 21 | 0 | 0 | `NO_MEDIDO` | 2 | `sha256:448a2dbe…` |
+| `encode/httpx` `e347fb5` | 60 | 37 | 1 | 0 | APLICABLE | 1 | `sha256:ecdf379b…` |
+| `python-attrs/attrs` `af29c2a` | 58 | 32 | 10 | 0 | APLICABLE | 1 | `sha256:d638a880…` |
+| `psf/requests` `3c7baaa` | 37 | 15 | 4 | 0 | APLICABLE | 1 | `sha256:14f78bf5…` |
+
+4 384 modules, 2 519 test files, 28 candidates, 50 files no parser could read, and one row that says
+`NO_MEDIDO` instead of a comfortable green. Two of those rows are the previous section arriving from
+the other side: `pylint` and `black` keep their 44 and 6 unread files **and** their findings, which
+`0.2.5` would have thrown away.
+
+The `tqdm` row is the one worth reading twice. The hypothesis was that the frontier would now hand
+the suite over and get a count; the measurement says the instrument reads `test_*.py` and answers
+`RC 2: no file matches `test_*.py` under /tmp/rep/tqdm_tqdm (no subject, no zero)`. The instrument
+declines honestly, and the frontier no longer translates that decline into "this repository has no
+tests, all good": the row is `NO_MEDIDO` with `SUJETO_CONTRADICHO` — 21 test files counted, none
+seen — and the receipt leaves at `2` (`HUECO_DE_MEDICION`) instead of `0`. One blind spot moved from
+our counter to their selector, and this time the hole is named at the point where it happens.
+
 ### The boundary: 4 of 11 shapes of an unmeasured zero
 
 The two rules are narrow on purpose — a `get` whose second argument is a zero literal, and an `or`
@@ -691,7 +727,7 @@ the audit's own checkout, the ratchet's own checkout) saved 0–8 %.
 
 ## Tests
 
-Standard library only, 120 tests, four fake instruments written to a temporary
+Standard library only, 123 tests, four fake instruments written to a temporary
 `--raiz` so the subprocess boundary is exercised rather than mocked:
 
 ```

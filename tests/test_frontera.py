@@ -112,6 +112,30 @@ class Triaje(Base):
         self.assertEqual(r["denominador"]["aplicables"], 4)
         self.assertTrue(all(e["rc"] is not None for e in r["ejecutores"].values()))
 
+    def test_una_prueba_que_se_llama_tests_guion_bajo_se_cuenta(self):
+        """`tqdm` names its suite `tests/tests_tqdm.py`; the walk used to see zero tests there."""
+        s = self.vacio()
+        s.escribir("pkg/core.py", "def f(x):\n    return x\n")
+        s.escribir("tests/tests_core.py", "import unittest\n")
+        r = self.medir(s)
+        self.assertEqual(r["sujeto"]["superficie"]["pruebas"], 1)
+        self.assertEqual(self.ejecutor(r, "test-ordinal-ratchet")["estado"], runner.APLICABLE)
+
+    def test_el_directorio_tests_cuenta_aunque_el_nombre_no_lo_diga(self):
+        s = self.vacio()
+        s.escribir("pkg/core.py", "def f(x):\n    return x\n")
+        s.escribir("tests/soporte_comun.py", "X = 1\n")
+        r = self.medir(s)
+        self.assertEqual(r["sujeto"]["superficie"]["pruebas"], 1)
+
+    def test_llamarse_testing_no_convierte_un_modulo_en_prueba(self):
+        s = self.vacio()
+        s.escribir("pkg/testing_utils.py", "X = 1\n")
+        s.escribir("pkg/core.py", "def f(x):\n    return x\n")
+        r = self.medir(s)
+        self.assertEqual(r["sujeto"]["superficie"]["pruebas"], 0)
+        self.assertEqual(self.ejecutor(r, "test-ordinal-ratchet")["razon"], "SIN_ARCHIVOS_DE_PRUEBA")
+
 
 class ContratoDeRC(Base):
     """The mapping from an instrument's exit code to a state, including the trap in it."""
@@ -127,11 +151,19 @@ class ContratoDeRC(Base):
         self.assertEqual(r["denominador"]["con_hallazgos"], 0)
         self.assertEqual(r["denominador"]["sin_hallazgos"], 3)
 
-    def test_ordinal_sin_sujeto_tampoco(self):
+    def test_ordinal_sin_sujeto_es_una_contradiccion_no_una_ausencia(self):
+        # El triaje solo admite este instrumento cuando el paseo conto archivos de prueba, asi que
+        # un "sin sujeto" suyo no es una ausencia: es que no ve la convencion con la que estan
+        # nombrados. `tqdm/tqdm` nombra su suite `tests/tests_tqdm.py` y el instrumento lee `test_*.py`.
         s = self.sujeto()
+        os.remove(os.path.join(s.ruta, "tests", "test_core.py"))
+        s.escribir("tests/tests_core.py", "import unittest\n")
         s.responder("test-ordinal-ratchet", rc=2)
         r = self.medir(s)
-        self.assertEqual(self.ejecutor(r, "test-ordinal-ratchet")["estado"], runner.NO_APLICABLE)
+        registro = self.ejecutor(r, "test-ordinal-ratchet")
+        self.assertEqual(registro["estado"], runner.NO_MEDIDO)
+        self.assertTrue(registro["razon"].startswith("SUJETO_CONTRADICHO"), registro["razon"])
+        self.assertEqual(recibo.salida_global(r), (2, "HUECO_DE_MEDICION"))
 
     def test_no_medido_se_declara_y_no_vota_verde(self):
         s = self.sujeto()
