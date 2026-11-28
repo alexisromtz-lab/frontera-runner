@@ -470,6 +470,29 @@ paths_fuera_de_head=1 · blobs_fuera_de_head=1 · refs=2 · refs_vivas_30d=2 · 
 
 When the instrument does not publish the partition, those keys are `NO_MEDIDO` — never `0`.
 
+### Four trees nobody here owns: the count is not a constant
+
+A census that returned the same number for every tree would be a constant, not a measurement. So the
+first thing measured once the census ran cold was whether it discriminates. Four shallow clones,
+none of them ours, `ceros-implicitos` from the `v0.2.4` release asset, 2026-11-28:
+
+| tree | `.py` files | findings | per 100 files |
+|---|---|---|---|
+| `pallets/click@08b803c` | 91 | 4 | 4.4 |
+| `huggingface/smolagents@474bb33` | 72 | 3 | 4.2 |
+| `psf/requests@3c7baaa` | 37 | 2 | 5.4 |
+| `python-attrs/attrs@af29c2a` | 58 | **0** | 0.0 |
+
+The zero is the row that matters. It is not a miss: `attrs` has no `.get(…, 0)` and no `… or 0` in
+its `src`. The three that fire do so on statements that do hide a zero, checked by reading them:
+`widths.get(idx, 0)` seeds a running maximum in `click/formatting.py:19`, and
+`o.seek(current_position or 0)` in `requests/utils.py:221` turns an unknown position into "start of
+file" — a real ambiguity in the original, found by the census and not by its tests.
+
+This is also the honest size of the claim. Three or four loci per hundred files is a reading of
+where a tree writes a zero it did not measure, not a bug count: the census names the line and the
+expression, and says `NO_MEDIDO` about the cardinality it cannot see.
+
 ## Measured, on four hand-built subjects
 
 Every number below comes from running the four real instruments from their own checkouts
