@@ -628,6 +628,14 @@ tests, all good": the row is `NO_MEDIDO` with `SUJETO_CONTRADICHO` — 21 test f
 seen — and the receipt leaves at `2` (`HUECO_DE_MEDICION`) instead of `0`. One blind spot moved from
 our counter to their selector, and this time the hole is named at the point where it happens.
 
+The table above was measured with a wheel built from the tree, not with the published one, so it is
+worth saying which half of it reproduces. The **file** does not: `uv build` on the same tree gives
+`sha256:bf2c673f…` and the Release asset is `sha256:da2edec6…`, because a wheel carries the build's
+timestamps. The **receipts** do: the ten trees above, censused again with
+`--from …/releases/download/v0.2.7/frontera_runner-0.2.7-py3-none-any.whl` under `env -i`, produce
+ten files that are `cmp`-identical to the ten the local wheel produced — seals included, so this is
+not a table that only reproduces on the machine that wrote it.
+
 ### The boundary: 4 of 11 shapes of an unmeasured zero
 
 The two rules are narrow on purpose — a `get` whose second argument is a zero literal, and an `or`
