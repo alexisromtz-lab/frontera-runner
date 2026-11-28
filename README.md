@@ -469,6 +469,50 @@ Those four cells no longer live only in that log. They are a case in this projec
 compare declarations by raw text and the source-spelling cell falls back to red. The contract
 survives a change to `_forma` without needing a fifth repository to re-measure it.
 
+## The wheel is two objects: the members and the container
+
+Two artifacts of one release answer `200` and disagree. Measured on 2026-11-28, the index serves
+`…/frontera_runner-0.2.8-py3-none-any.whl` with digest `3196bf4c…` and the asset attached to the
+release of that tag carries `ad9e7936…`. The fifteen members of the two files are byte for byte the
+same file: same names, same per-member SHA-256, nothing added, nothing missing. The containers
+differ because the index re-packaged the ZIP — a header, a timestamp, an ordering — and not one
+executable byte moved.
+
+`sha256sum -c SHA256SUMS.txt` hashes the outer file, so it calls that pair *different*. The red is
+not a finding, it is the shape of the question: a container digest measures packaging, and the
+artifact is judged by packaging it never promised to preserve. What a team does with a red that
+never clears is turn the check off — and a supply-chain check that has been turned off is the one
+that was supposed to catch substitution.
+
+```
+frontera-runner paridad <rueda_del_indice> <rueda_del_release> [--json]
+```
+
+The verdict is taken member by member, by name, over the SHA-256 of the bytes each member holds.
+The two container digests are published in the table because they are the reason the question was
+asked, and they decide nothing.
+
+| code | meaning |
+|---|---|
+| `0` | `MISMO_CODIGO` — every member on one side is on the other with the same bytes |
+| `1` | `DIVERGE` — and each altered member is named with both digests, each member that lives on only one side with the side it lives on |
+| `2` | a hole: `NO_ES_RUEDA_EN_*` (not a ZIP), `MIEMBRO_ILEGIBLE_EN_*` (a member whose bytes cannot be read, so its identity is unknown), `MIEMBRO_REPETIDO_EN_*` (the same name twice: what the wheel serves then depends on the reader that unzips it), `SIN_MIEMBROS_EN_*` (nothing to subtract) |
+| `20` | bad invocation — a path that is not a file, or not two wheels |
+
+The hole outranks the difference, as it does in the delta census: if one side could not be read, a
+difference between the sides may be the hole itself, and publishing that as `DIVERGE` would name
+the wrong subject. A repeated member name is a hole even when both copies carry the same bytes.
+Neither path is published anywhere in the object: where the two files were downloaded to is the
+observer's property, and what they contain is the artifact's — the same reason the census of a tree
+does not carry the tree's path.
+
+Both directions were measured on the released pair before this paragraph was written. The two
+artifacts as served: `MISMO_CODIGO`, `15` common members, `15` equal, `0` altered. A copy of the
+release wheel rebuilt with one byte changed inside one member: `DIVERGE` naming that member alone,
+`14` equal of `15`, two container digests that say nothing. The suite keeps both cells — with a
+fixture whose ZIP dates move so the containers *must* differ — so the red that must not appear and
+the green that must not appear are each read by a test.
+
 ## The age partition travels with the audit row
 
 `git-complement-audit` dates every row it reports by the newest ref tip whose tree still holds that
@@ -875,7 +919,7 @@ the audit's own checkout, the ratchet's own checkout) saved 0–8 %.
 
 ## Tests
 
-Standard library only, 138 tests, four fake instruments written to a temporary
+Standard library only, 149 tests, four fake instruments written to a temporary
 `--raiz` so the subprocess boundary is exercised rather than mocked:
 
 ```
@@ -901,6 +945,12 @@ parse is `HUECO_DE_MEDICION` and a tree with no Python at all is `SIN_SUPERFICIE
 census is falsified four ways: by a file that writes a zero in front of it, by a legitimate zero
 named in the call, by a zero one directory down that a top-level walk would miss, and by two
 copies of one tree at two depths having to publish one identical object.
+
+The wheel contract has its own cases: the two artifacts of one release that differ only in their
+container are `MISMO_CODIGO`, a byte changed inside a member is `DIVERGE` naming that member and no
+other, a member that lives on one side is named with its side, and a side that could not be read —
+not a ZIP, no members, a name twice — is a hole that outranks the difference. One case is arity:
+one wheel alone answers `20` and not the `2` argparse would have answered on its own.
 
 This file has a reader too. `test_readme_comandos.py` cotes every tag, every wheel and every binary
 the README cites against the manifest and against the repository's own tags; forbids any invocation
