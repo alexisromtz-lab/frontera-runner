@@ -94,8 +94,12 @@ class TestElRemedioSeDeriva(unittest.TestCase):
             with self.subTest(instrumento=nombre):
                 self.assertEqual(registro["razon"], "INSTRUMENTO_AUSENTE")
                 self.assertIn("remedio", registro)
-                self.assertIn("frontera-runner==%s" % frontera_runner.__version__,
-                              registro["remedio"])
+                self.assertIn(inst.URL_DEL_GENERADOR.format(
+                    version=frontera_runner.__version__), registro["remedio"])
+                self.assertNotIn("frontera-runner==", registro["remedio"],
+                                 "un remedio contra el indice nombra una version que el indice "
+                                 "no sirve: medido el 28-Nov-2026, `uvx` contesto `No solution "
+                                 "found` para 0.2.3 antes de que esta linea fuera por etiqueta")
                 self.assertIn(inst.POR_NOMBRE[nombre].rueda, registro["remedio"])
 
     def test_la_linea_se_puede_pegar_tal_cual(self):
@@ -104,6 +108,9 @@ class TestElRemedioSeDeriva(unittest.TestCase):
         piezas = shlex.split(instrumento.remedio("sujeto"))
         self.assertEqual(piezas[:2], ["uvx", "--from"],
                          "la primera pieza tiene que ser el runner, no el instrumento")
+        self.assertEqual(piezas[2], inst.URL_DEL_GENERADOR.format(
+            version=frontera_runner.__version__),
+            "el runner viaja por etiqueta: el indice no sirve la version que firma el recibo")
         self.assertIn("--with", piezas)
         self.assertEqual(piezas[piezas.index("--with") + 1], instrumento.rueda,
                          "la rueda tiene que ir sola detras de `--with`, sin comillas")
@@ -111,6 +118,25 @@ class TestElRemedioSeDeriva(unittest.TestCase):
                          "el sujeto va al ejecutable del runner, y `--json` cierra la linea")
         self.assertIn("--with", piezas)
         self.assertEqual(piezas[piezas.index("--with") + 1], instrumento.rueda)
+
+    def test_la_etiqueta_que_el_remedio_nombra_existe_en_este_repositorio(self):
+        """Un remedio por etiqueta vale lo que valga la etiqueta: si no existe, es una cita.
+
+        Se salta sin historial (`sdist`, clon superficial): sin `.git` no hay refs que resolver,
+        y un salto declarado no es un verde.
+        """
+        import subprocess
+
+        def git(*args):
+            return subprocess.run(["git", "-C", str(RAIZ), *args],
+                                  capture_output=True, text=True)
+
+        if git("rev-parse", "--git-dir").returncode != 0:
+            self.skipTest("NO_MEDIDO: sin historial git no hay etiquetas que resolver")
+        etiqueta = "v%s" % frontera_runner.__version__
+        resuelto = git("rev-parse", "--verify", "--quiet", "refs/tags/%s^{commit}" % etiqueta)
+        self.assertEqual(resuelto.returncode, 0,
+                         "el remedio nombra %s y este repositorio no tiene esa etiqueta" % etiqueta)
 
     def test_el_remedio_llega_al_comentario_del_pr(self):
         """El recibo JSON no basta: el revisor lee el markdown del check."""

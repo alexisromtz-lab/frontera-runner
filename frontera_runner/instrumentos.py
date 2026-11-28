@@ -35,6 +35,16 @@ NO_MEDIDO = "NO_MEDIDO"
 #: and counting them here would make a stale note block a merge.
 CLASES_FALLANTES_AUDITORIA = ("ORPHAN_CODE", "ORPHAN_SECRET_RISK", "HISTORY_SECRET_RISK")
 
+#: The scope `fiber-ast-lint` prints for a candidate that lives at module level. Its payload leaves
+#: `qualname` and `funcion` empty there, so the token has to be supplied by the reader rather than
+#: invented at every call site.
+AMBITO_MODULO = "<modulo>"
+
+#: Where a given version of the runner is fetched from. The index is not that place: it served
+#: `0.2.0` while the receipt was printed by `0.2.3`, so the line this module used to hand a reader
+#: answered `No solution found` -- measured verbatim on 2026-11-28, before this constant existed.
+URL_DEL_GENERADOR = "git+https://github.com/alexisromtz-lab/frontera-runner@v{version}"
+
 #: Separator inside one finding's identity. Every field is escaped with `_parte`, so the key can
 #: be read back by splitting on a `|` that is genuinely a separator.
 SEP = "|"
@@ -88,12 +98,12 @@ class Instrumento:
         """The single line that installs this instrument's bytes from outside the repository.
 
         A receipt that says `INSTRUMENTO_AUSENTE` and stops hands the reader a dead end: the
-        runner is on the index, none of the four instruments is, so the missing piece cannot
-        be guessed from the name. The line keeps the runner at the version that is running and
-        adds exactly the wheel this instrument was measured against.
+        missing piece cannot be guessed from the name. The line keeps the runner at the version
+        that is running -- fetched by tag, because the index only has old versions -- and adds
+        exactly the wheel this instrument was measured against.
         """
-        return (f"uvx --from frontera-runner=={__version__} --with {self.rueda} "
-                f"frontera-runner {sujeto} --json")
+        return (f"uvx --from {URL_DEL_GENERADOR.format(version=__version__)} "
+                f"--with {self.rueda} frontera-runner {sujeto} --json")
 
     def ruta_python(self, repo: str) -> str:
         """Where the package must be put on `PYTHONPATH` -- a `src/` layout is not optional."""
@@ -132,10 +142,15 @@ def _auditoria_identidades(salida: Mapping) -> list[str] | None:
 
 
 def _fibras_identidades(salida: Mapping) -> list[str] | None:
-    """Candidate, file, function, family, shape and population -- not the line number.
+    """Candidate, file, scope, family, shape and population -- not the line number.
 
     A line number is a position, not an identity: moving twenty lines above a candidate would
     otherwise read as one finding resolved and an unrelated one introduced.
+
+    The scope of a candidate at module level is empty in the payload and printed as `<modulo>` by
+    the instrument itself (`src/fiber_ast_lint/cli.py:34`, `qn or fn or "<modulo>"`); reading that
+    empty string as "no name" discarded a whole census -- measured on `torproject/stem`,
+    2026-11-28: nine candidates, one of them at module scope, receipt said `SALIDA_SIN_IDENTIDADES`.
     """
     lista = salida.get("candidatos")
     if not isinstance(lista, list):
@@ -145,7 +160,7 @@ def _fibras_identidades(salida: Mapping) -> list[str] | None:
         if not isinstance(candidato, dict):
             return None
         clave = _clave(candidato.get("archivo"),
-                       candidato.get("qualname") or candidato.get("funcion"),
+                       candidato.get("qualname") or candidato.get("funcion") or AMBITO_MODULO,
                        candidato.get("familia"), candidato.get("forma"),
                        candidato.get("poblacion"))
         if clave is None:
