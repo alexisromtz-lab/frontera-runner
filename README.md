@@ -560,6 +560,36 @@ Widening this is a decision with its own measurement — how many `setdefault` a
 exist in trees we do not own, and how much noise each one adds — not a free extension of scope. The
 count above is what the instrument claims today.
 
+### How much is behind the wall
+
+The question after "you do not look" is "how much is there". Counted with an independent `ast.walk`
+over the same five trees — `django/` + `tests/` alone is 2921 parsed files — the census sees 30
+loci, and the shapes it does not look at hold roughly this. The classifier is one `isinstance`
+predicate per row, dated 2026-11-28 against the same five clones, so it is re-countable by reading
+the rows:
+
+| shape not looked at | candidates in the five trees |
+|---|---|
+| `get(k, <name>)` where the name is a zero | **0** |
+| `setdefault(k, 0)` | 4, all in django |
+| `Counter()` (a missing key already reads as a zero) | 4, all in django |
+| `<expr> if <cond> else 0` with a zero on one side only | 14 — 9 in django, 5 in smolagents |
+
+The zero in the first row is the one worth defending. Those five trees write 591 `get` defaults that
+are not a literal zero — 178 `{}`, 81 `''`, 75 names, 42 `[]`, 31 `False`, 24 attributes, 21 `None`,
+33 calls (`set()`, `Q()`, a nested `.get(...)`) — and not one of them is a zero: there is no
+`get(k, int())`, and every name is either a real value or a sentinel (`UNSET`, `NOT_PROVIDED`,
+`model_name`). A rule that chased named defaults would add candidates to 591 sites and find nothing.
+
+The twenty-two that remain sit against the 30 the instrument names, and the largest group is the
+least convincing: `1.0 / rate_limit if rate_limit else 0.0` is a declared rate for a disabled
+feature, not a zero standing in for a measurement. `1 if feature else 0` counted 47 more until they
+were read — they are booleans written as integers, and they are not this pathology at all.
+
+So the boundary stays where it is, and now it says why: the wall is low, and most of what is behind
+it is not what the tool is for. This is the measurement that would have changed the decision, and it
+says no.
+
 ## Measured, on four hand-built subjects
 
 Every number below comes from running the four real instruments from their own checkouts
