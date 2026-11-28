@@ -88,6 +88,11 @@ def _detalle(recibo: Mapping) -> list[str]:
         lineas.append("")
         lineas.append(f"- comando: `{' '.join(registro['comando'])}`")
         lineas.append(f"- razón: {registro['razon'] or '—'}")
+        if registro.get("censo_parcial"):
+            parcial = registro["censo_parcial"]
+            ilegibles = parcial.get("ilegibles")
+            lineas.append(f"- censo parcial: rc `{parcial.get('rc')}` · archivos ilegibles: "
+                          f"`{ilegibles if ilegibles is not None else 'NO_MEDIDO'}`")
         lineas.append(f"- huella del ejecutor: `{registro['huella'] or 'NO_MEDIDO'}`")
         lineas.append(f"- salida sellada: `{registro['salida_sha256'] or 'NO_MEDIDO'}`")
         lineas.append(f"- procedencia: `{registro.get('procedencia') or 'NO_MEDIDO'}` · "
