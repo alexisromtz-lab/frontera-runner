@@ -480,7 +480,7 @@ the audit's own checkout, the ratchet's own checkout) saved 0–8 %.
 
 ## Tests
 
-Standard library only, ninety-eight tests, four fake instruments written to a temporary `--raiz` so
+Standard library only, ninety-nine tests, four fake instruments written to a temporary `--raiz` so
 the subprocess boundary is exercised rather than mocked:
 
 ```
@@ -518,8 +518,11 @@ because a test that reaches the network in every run changes its verdict outside
 is on, it does not stop at HTTP 200: it downloads the published wheel, matches its digest against
 `SHA256SUMS.txt`, unpacks it into a temporary directory — no `pip`, no environment beyond the URL —
 and runs the census from there over a subject with one known zero, requiring the same verdict and
-the same bytes the tree's own instrument produces. An artifact that answers 200 and does not run is
-one more document that lies.
+the same bytes the tree's own instrument produces. Then it installs that wheel into an isolated
+environment —no index, nothing in `$HOME`— and runs the console script `bin/ceros-implicitos` that
+`[project.scripts]` promises under an empty one: what a third party types is the entry point, not a
+module behind a `PYTHONPATH`. An artifact that answers 200 and does not run is one more document
+that lies.
 
 ## Boundaries
 

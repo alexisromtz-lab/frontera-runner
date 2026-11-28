@@ -213,6 +213,34 @@ def casos_descubiertos():
     return unittest.defaultTestLoader.discover(str(RAIZ / "tests")).countTestCases()
 
 
+# El sujeto rojo de la sonda externa: un cero implicito en `app.py:6`, escrito entero aqui para
+# que el arbol temporal no dependa de ningun archivo del repositorio.
+SUJETO_ROJO = (
+    "import json\n\n\ndef leer(ruta):\n"
+    "    datos = json.loads(open(ruta).read())\n"
+    "    return datos.get(\"saldo\", 0)\n"
+)
+
+
+def descargar_wheel_verificado(url, traer):
+    """Baja un asset del Release y lo coteja contra el `SHA256SUMS.txt` del mismo Release."""
+    nombre = url.rsplit("/", 1)[-1]
+    estado, cuerpo = traer(url)
+    if estado != 200:
+        raise AssertionError("el asset %s responde %s" % (url, estado))
+    _, sumas = traer(url.rsplit("/", 1)[0] + "/SHA256SUMS.txt")
+    publicado = {}
+    for renglon in sumas.decode("utf-8").splitlines():
+        partes = renglon.split()
+        if len(partes) == 2:
+            publicado[partes[1]] = partes[0]
+    if nombre not in publicado:
+        raise AssertionError("SHA256SUMS.txt no cubre `%s`" % nombre)
+    if hashlib.sha256(cuerpo).hexdigest() != publicado[nombre]:
+        raise AssertionError("el digesto del asset no coincide con SHA256SUMS.txt")
+    return nombre, cuerpo
+
+
 class ElReadmeNoPrometeLoQueNoCorre(unittest.TestCase):
     @classmethod
     def setUpClass(cls):
@@ -398,31 +426,16 @@ class ElAnclaSigueSiendoVerdad(unittest.TestCase):
         """
         urls = sorted(set(WHEELS_DE_RELEASE.findall(self.texto)))
         self.assertNotEqual(urls, [], "el README no cita ningun asset de Release")
-        sujeto = "import json\n\n\ndef leer(ruta):\n    datos = json.loads(open(ruta).read())\n    return datos.get(\"saldo\", 0)\n"
         for url in urls:
             with self.subTest(asset=url):
-                nombre = url.rsplit("/", 1)[-1]
-                estado, cuerpo = self.traer(url)
-                self.assertEqual(estado, 200)
-                _, sumas = self.traer(url.rsplit("/", 1)[0] + "/SHA256SUMS.txt")
-                publicado = {}
-                for renglon in sumas.decode("utf-8").splitlines():
-                    partes = renglon.split()
-                    if len(partes) == 2:
-                        publicado[partes[1]] = partes[0]
-                self.assertIn(nombre, publicado, "SHA256SUMS.txt no cubre `%s`" % nombre)
-                self.assertEqual(
-                    hashlib.sha256(cuerpo).hexdigest(),
-                    publicado[nombre],
-                    "el digesto del asset no coincide con SHA256SUMS.txt",
-                )
+                _, cuerpo = descargar_wheel_verificado(url, self.traer)
                 with tempfile.TemporaryDirectory() as tmp:
                     raiz = pathlib.Path(tmp)
                     with zipfile.ZipFile(io.BytesIO(cuerpo)) as paquete:
                         paquete.extractall(raiz)
                     arbusto = raiz / "sujeto"
                     arbusto.mkdir()
-                    (arbusto / "app.py").write_text(sujeto, encoding="utf-8")
+                    (arbusto / "app.py").write_text(SUJETO_ROJO, encoding="utf-8")
                     ajeno = self.correr(raiz, arbusto)
                     propio = self.correr(RAIZ, arbusto)
                 self.assertEqual(
@@ -436,6 +449,108 @@ class ElAnclaSigueSiendoVerdad(unittest.TestCase):
                     (propio.returncode, propio.stdout),
                     "el instrumento publicado y el del arbol no dicen lo mismo sobre el mismo sujeto",
                 )
+
+    def test_el_ejecutable_instalado_censa_lo_mismo_que_el_arbol(self):
+        """El binario que invoca un tercero es el console script, no un modulo tras un `PYTHONPATH`.
+
+        El caso anterior descomprime el wheel y lo corre por modulo; este lo instala en un entorno
+        aislado —sin indice y sin prefijo en `$HOME`— y corre `bin/ceros-implicitos`, el script que
+        `[project.scripts]` promete, bajo un entorno vacio. `ceros-implicitos` no tiene
+        `--self-test` (RC 2 medido: la bandera vive en `frontera-runner`), asi que su prueba de vida
+        es `--help` y su veredicto es el censo del mismo sujeto rojo, byte a byte el del arbol.
+        """
+        urls = sorted(set(WHEELS_DE_RELEASE.findall(self.texto)))
+        self.assertNotEqual(urls, [], "el README no cita ningun asset de Release")
+        for url in urls:
+            with self.subTest(asset=url):
+                nombre, cuerpo = descargar_wheel_verificado(url, self.traer)
+                with tempfile.TemporaryDirectory() as tmp:
+                    raiz = pathlib.Path(tmp)
+                    binarios = self.instalar(raiz, nombre, cuerpo)
+                    arbusto = raiz / "sujeto"
+                    arbusto.mkdir()
+                    (arbusto / "app.py").write_text(SUJETO_ROJO, encoding="utf-8")
+                    entorno = {"PATH": "/usr/bin:/bin", "HOME": tmp, "PYTHONDONTWRITEBYTECODE": "1"}
+                    censo = binarios / "ceros-implicitos"
+                    ayuda = subprocess.run(
+                        [str(censo), "--help"], env=entorno, capture_output=True, text=True
+                    )
+                    self.assertEqual(
+                        ayuda.returncode,
+                        0,
+                        "el console script instalado no arranca bajo un entorno vacio: %s"
+                        % (ayuda.stderr.strip() or ayuda.stdout.strip())[:400],
+                    )
+                    ajeno = subprocess.run(
+                        [str(censo), str(arbusto)],
+                        cwd=tmp,
+                        env=entorno,
+                        capture_output=True,
+                        text=True,
+                    )
+                    sello = subprocess.run(
+                        [str(binarios / "frontera-runner"), "--self-test"],
+                        cwd=tmp,
+                        env=entorno,
+                        capture_output=True,
+                        text=True,
+                    )
+                    propio = self.correr(RAIZ, arbusto)
+                self.assertEqual(
+                    ajeno.returncode,
+                    1,
+                    "el ejecutable instalado existe y no censa el cero del sujeto: %s"
+                    % ((ajeno.stderr.strip() or ajeno.stdout.strip())[:400]),
+                )
+                self.assertEqual(
+                    (ajeno.returncode, ajeno.stdout),
+                    (propio.returncode, propio.stdout),
+                    "el console script instalado y el arbol no dicen lo mismo sobre el mismo sujeto",
+                )
+                self.assertEqual(
+                    sello.returncode,
+                    0,
+                    "el segundo console script no se autoprueba instalado: %s"
+                    % (sello.stderr.strip() or sello.stdout.strip())[:400],
+                )
+
+    @staticmethod
+    def instalar(raiz, nombre, cuerpo):
+        """Instala el wheel en un entorno aislado y devuelve el `bin/` de `[project.scripts]`."""
+        wheel = raiz / nombre
+        wheel.write_bytes(cuerpo)
+        carpeta = "Scripts" if os.name == "nt" else "bin"
+        entorno = raiz / "env"
+        limpio = {clave: valor for clave, valor in os.environ.items() if clave != "PYTHONPATH"}
+        creado = subprocess.run(
+            [sys.executable, "-m", "venv", str(entorno)],
+            env=limpio,
+            capture_output=True,
+            text=True,
+        )
+        if creado.returncode != 0:
+            raise AssertionError("no se pudo crear el entorno aislado: %s" % creado.stderr[-400:])
+        puesto = subprocess.run(
+            [
+                str(entorno / carpeta / "python"),
+                "-m",
+                "pip",
+                "install",
+                "--quiet",
+                "--no-index",
+                "--no-deps",
+                "--disable-pip-version-check",
+                str(wheel),
+            ],
+            env=limpio,
+            capture_output=True,
+            text=True,
+        )
+        if puesto.returncode != 0:
+            raise AssertionError(
+                "el wheel no se instala en el entorno aislado: %s" % puesto.stderr[-400:]
+            )
+        return entorno / carpeta
 
     @staticmethod
     def correr(donde, arbusto):
