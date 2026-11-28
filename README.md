@@ -360,7 +360,7 @@ same `huella`.
 The release asset is not uploaded by hand: [`publicar.yml`](.github/workflows/publicar.yml) builds
 it from the tag and attaches it to the tag's Release in the same act that cuts the tag, and can be
 dispatched for a tag that was cut before this existed. That is why the first line above is the
-first line: on 2026-11-28 `v0.2.4` had a tag and no Release, the asset answered `404`, and the
+first line: on 2026-11-28 `0.2.4` had a tag and no Release, the asset answered `404`, and the
 command the README opens with did not run.
 
 The pin is a version for the same reason the workflow pins a tag: a census is evidence about the
