@@ -23,6 +23,8 @@ import tomllib
 from dataclasses import dataclass
 from typing import Callable, Mapping
 
+from . import __version__
+
 SIN_HALLAZGOS = "SIN_HALLAZGOS"
 CON_HALLAZGOS = "CON_HALLAZGOS"
 SIN_SUJETO = "SIN_SUJETO"
@@ -76,6 +78,22 @@ class Instrumento:
     #: How the named census is reconciled with the instrument's own count. `None` means
     #: "same number", which is right wherever the instrument counts what it lists.
     reconciliar: Callable[[Mapping, list[str]], bool] | None = None
+    #: The published release asset that makes this instrument installable without a clone,
+    #: pinned by tag to the bytes the contract above was measured against. Empty means the
+    #: instrument has no published bytes, and then an absent one gets no remedy: a dead end
+    #: named as a dead end is a fact, not an omission to paper over.
+    rueda: str = ""
+
+    def remedio(self, sujeto: str = ".") -> str:
+        """The single line that installs this instrument's bytes from outside the repository.
+
+        A receipt that says `INSTRUMENTO_AUSENTE` and stops hands the reader a dead end: the
+        runner is on the index, none of the four instruments is, so the missing piece cannot
+        be guessed from the name. The line keeps the runner at the version that is running and
+        adds exactly the wheel this instrument was measured against.
+        """
+        return (f"uvx --from frontera-runner=={__version__} --with {self.rueda} "
+                f"frontera-runner {sujeto} --json")
 
     def ruta_python(self, repo: str) -> str:
         """Where the package must be put on `PYTHONPATH` -- a `src/` layout is not optional."""
@@ -266,6 +284,8 @@ INSTRUMENTOS: tuple[Instrumento, ...] = (
         denominador=_auditoria_denominador,
         hallazgos=lambda s: _suma(CLASES_FALLANTES_AUDITORIA, s.get("counts") or {}),
         identidades=_auditoria_identidades,
+        rueda="https://github.com/alexisromtz-lab/git-complement-audit/releases/download/"
+              "v1.5.0/git_complement_audit-1.5.0-py3-none-any.whl",
     ),
     Instrumento(
         nombre="fiber-ast-lint",
@@ -283,6 +303,8 @@ INSTRUMENTOS: tuple[Instrumento, ...] = (
         # An empty list is a measurement; a missing key is not, and `or []` would blur them.
         hallazgos=lambda s: len(s["candidatos"]) if isinstance(s.get("candidatos"), list) else None,
         identidades=_fibras_identidades,
+        rueda="https://github.com/alexisromtz-lab/fiber-ast-lint/releases/download/"
+              "v0.6.1/fiber_ast_lint-0.6.1-py3-none-any.whl",
     ),
     Instrumento(
         nombre="test-ordinal-ratchet",
@@ -297,6 +319,8 @@ INSTRUMENTOS: tuple[Instrumento, ...] = (
         denominador=_ordinal_denominador,
         hallazgos=lambda s: _suma(("ordinal", "shadow", "shared"), s.get("total") or {}),
         identidades=_ordinal_identidades,
+        rueda="https://github.com/alexisromtz-lab/test-ordinal-ratchet/releases/download/"
+              "v0.2.7/test_ordinal_ratchet-0.2.7-py3-none-any.whl",
     ),
     Instrumento(
         nombre="ts-py-anchor-guard",
@@ -314,6 +338,8 @@ INSTRUMENTOS: tuple[Instrumento, ...] = (
         identidades=_guardia_identidades,
         unidad="par",
         reconciliar=_guardia_reconcilia,
+        rueda="https://github.com/alexisromtz-lab/ts-py-anchor-guard/releases/download/"
+              "v0.9.8/ts_py_anchor_guard-0.9.8-py3-none-any.whl",
     ),
 )
 
