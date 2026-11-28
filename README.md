@@ -530,6 +530,38 @@ files that could not be parsed are named, with their reason, instead of vanishin
 That is django's own deliberately broken test fixture. A census that silently dropped it would be
 publishing a denominator it did not measure.
 
+### The same doctrine, one instrument short
+
+`frontera-runner` is the boundary between four instruments and a tree nobody here owns, so it has to
+report an instrument that cannot read the tree instead of averaging it away. `streamlit/streamlit`
+—10 364 files, `04884fb`, 2026-11-28, `env -i`, four instruments composed by `uvx --from … --with …`
+and nothing else on the machine— made exactly that visible:
+
+| instrument | state | reason |
+|---|---|---|
+| `git-complement-audit` | APLICABLE | ran, 0 findings |
+| `test-ordinal-ratchet` | APLICABLE | ran, 0 findings |
+| `ts-py-anchor-guard` | NO_APLICABLE | `SIN_MANIFIESTO_DE_ANCLA` — it measures declared anchors, and this tree declares none |
+| `fiber-ast-lint` | `NO_MEDIDO` | `FALLA ANALISIS e2e_playwright/compilation_error_dialog.py: SyntaxError` |
+
+Receipt seal `sha256:bee1106d…`. The last row is not the boundary failing: it is the boundary
+working. One deliberately broken fixture, kept on purpose by the tree that owns it, aborts that
+instrument and takes the whole 10 364-file census with it, so the honest answer is
+`NO_MEDIDO` — a state that names its reason, not a zero. The file that voids it is reported as a
+defect of the instrument, with the two-file reproduction, in
+[`fiber-ast-lint#7`](https://github.com/alexisromtz-lab/fiber-ast-lint/issues/7).
+
+`ceros-implicitos`, above, is the same doctrine already implemented: django's unparsable fixture
+becomes an `ilegibles` entry and the other 2 921 files are still counted. Two instruments, one
+doctrine, and the difference between them is measurable — which is the only reason it can be fixed.
+
+The other direction is also measured. `torproject/stem` —483 files, 219 of Python, `d5012a1`,
+2026-11-28, same four instruments, seal `sha256:f6a801f6…`— fills three of four: 3 applicable, 0
+`NO_MEDIDO`, and `fiber-ast-lint` returns 9 candidates. Before 0.2.4 that same tree answered
+`NO_MEDIDO` for the whole census because one module-scope candidate carried an empty `qualname`;
+the instrument's own token for that scope is `<modulo>`, and that is what the boundary now accepts
+instead of discarding nine rows over one unnamed field.
+
 ### The boundary: 4 of 11 shapes of an unmeasured zero
 
 The two rules are narrow on purpose — a `get` whose second argument is a zero literal, and an `or`
