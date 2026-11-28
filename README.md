@@ -103,10 +103,10 @@ one copyable line that adds the release asset the instrument's contract was meas
 is not advice — it is the command the run was trying to be, with the missing bytes named, so a
 reader is never left holding a name with no public artefact behind it. None of the four instruments
 is on the index — `pypi.org/pypi/<instrumento>/json` answered `404` for all four on 2026-11-28.
-This runner is, but only at the versions published there — `0.2.0` while the
-receipt was signed by `0.2.4` — so the remedy fetches the runner **by tag**, not by index. That is
-not a preference: the index form was run verbatim on 2026-11-28 and `uvx` answered `No solution
-found`. A remedy nobody can paste is a citation.
+This runner is, but only at the versions published there — `0.2.0` while the receipt was signed
+by `0.2.5` — so the remedy fetches the runner as its own release asset, from the tag that carries
+it. That is not a preference: the index form was run verbatim on 2026-11-28 and `uvx` answered `No
+solution found`. A remedy nobody can paste is a citation.
 
 A pin (`--pines archivo.json`, `{"instrumento": {"commit": …, "version": …}}`) is a **declaration**
 and never a measurement. In `CLON` it is checked against the commit that was read (`VERIFICADO` /
@@ -335,7 +335,7 @@ for byte the digest produced from inside this repository.
 
 <!-- INDICE: frontera-runner · publicado 0.2.0 · medido 2026-11-28 · https://pypi.org/pypi/frontera-runner/json -->
 
-The index carries `0.2.0`, the version whose upload succeeded. `0.2.4` is not there yet — the
+The index carries `0.2.0`, the version whose upload succeeded. `0.2.5` is not there yet — the
 publisher for this repository is still unregistered — so the shortest paths that work today need
 neither a clone nor the index. The comment above is not decoration: it is the dated measurement a
 test reads, and no command in this file may resolve through the index while the index serves
@@ -343,18 +343,18 @@ something older than the manifest.
 
 ```bash
 # the wheel attached to the release, built from a clean export of the tag
-uvx --from https://github.com/alexisromtz-lab/frontera-runner/releases/download/v0.2.4/frontera_runner-0.2.4-py3-none-any.whl \
+uvx --from https://github.com/alexisromtz-lab/frontera-runner/releases/download/v0.2.5/frontera_runner-0.2.5-py3-none-any.whl \
     ceros-implicitos .     # RC 1 · 3 zeros on ts-py-anchor-guard@b2897fe, cold, under `env -i`
 # or the tag itself
-uvx --from git+https://github.com/alexisromtz-lab/frontera-runner@v0.2.4 ceros-implicitos .
+uvx --from git+https://github.com/alexisromtz-lab/frontera-runner@v0.2.5 ceros-implicitos .
 ```
 
 The pin is a version for the same reason the workflow pins a tag: a census is evidence about the
 tree that was measured, and nothing else. A tag publishes itself to the index on push
 ([`publicar.yml`](.github/workflows/publicar.yml), OIDC, no stored token) and refuses to publish
 when the tag and the manifest disagree: the run is red and says what it is missing, and the index
-never ends up carrying a version whose tree is not the one tagged. In this file `0.2.4` is the tree
-that the tag `v0.2.4` and the workflow default below also name.
+never ends up carrying a version whose tree is not the one tagged. In this file `0.2.5` is the tree
+that the tag `v0.2.5` and the workflow default below also name.
 
 The whole act — checkout with full history, the interpreter, the install, the base tree as a
 worktree, the invocation — is published as a reusable workflow. Adoption is one reference:
@@ -364,7 +364,7 @@ worktree, the invocation — is published as a reusable workflow. Adoption is on
 on: [pull_request]
 jobs:
   ceros:
-    uses: alexisromtz-lab/frontera-runner/.github/workflows/reusable-ceros.yml@v0.2.4
+    uses: alexisromtz-lab/frontera-runner/.github/workflows/reusable-ceros.yml@v0.2.5
     with:
       excluir: "bench,tests"      # optional: declared scope, not a waiver
 ```
@@ -380,7 +380,7 @@ jobs:
     steps:
       - uses: actions/checkout@v4
         with: { fetch-depth: 0 }
-      - run: python -m pip install --quiet "git+https://github.com/alexisromtz-lab/frontera-runner@v0.2.4"
+      - run: python -m pip install --quiet "git+https://github.com/alexisromtz-lab/frontera-runner@v0.2.5"
       - run: git worktree add --detach /tmp/base "${{ github.event.pull_request.base.sha }}"
       - run: ceros-implicitos --base /tmp/base .
 ```
@@ -430,7 +430,7 @@ the copy and for the reference.
 The third consumer is the one that found the last defect. In `git-complement-audit` a declaration
 copied from the source file —`registro.get("saldo", 0)`— left the gate red, because the node was
 compared as `ast.unparse` renders it, `registro.get('saldo', 0)`, and the delta table never prints
-the expression to copy. `v0.2.4` compares the declaration as an expression, so both spellings
+the expression to copy. `v0.2.5` compares the declaration as an expression, so both spellings
 excuse and a declaration that merely looks alike still does not: green through the reference at
 [runs/46161720615](https://github.com/alexisromtz-lab/git-complement-audit/actions/runs/46161720615),
 and the four-cell matrix — undeclared `1`, source spelling `0`, `ast.unparse` spelling `0`,
