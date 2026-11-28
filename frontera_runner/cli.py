@@ -1,4 +1,7 @@
-"""The whole surface: one subject in, one sealed receipt out -- or two receipts in, one verdict.
+"""The whole surface: one subject in, one sealed receipt out -- or two objects in, one verdict.
+
+`diff` takes two receipts, `paridad` takes two wheels: both answer the same shape of question --
+did the bytes move, and does the verdict name which byte -- and both keep the exit codes below.
 
 Exit codes are the contract and there are four: `0` measured and clean, `1` measured with
 findings, `2` something could not be measured (never read as clean), `3` the receipt failed its
@@ -107,6 +110,10 @@ def main(argv: list[str] | None = None) -> int:
     argv = list(sys.argv[1:] if argv is None else argv)
     if argv and argv[0] == "diff":
         return _diff(argv[1:])
+    if argv and argv[0] == "paridad":
+        from .paridad import main as _main_paridad
+
+        return _main_paridad(argv[1:])
 
     args = _parser().parse_args(argv)
     if args.self_test:
