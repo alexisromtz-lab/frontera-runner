@@ -538,9 +538,10 @@ was neither read nor parsed is published in `podados`, so a denominator that shr
 
 How many files a tree yields is a property of the tree *and of the interpreter that walks it*.
 django's 2922 `.py` files leave 1 unreadable under 3.14 and 6 under 3.11 — the extra five are
-syntax the older runtime does not know. The composite receipt publishes `interprete`
-(implementation, version, executable); the standalone census publishes what it read, not what read
-it.
+syntax the older runtime does not know. So the census names its observer: `interprete` travels in
+the JSON and on the summary line, which is what keeps `SINTAXIS` from blaming the tree for a
+decision the runtime made. Two censuses of one tree under different runtimes are different objects
+and no longer compare equal.
 
 ### The same doctrine, one instrument short
 
@@ -672,7 +673,7 @@ the audit's own checkout, the ratchet's own checkout) saved 0–8 %.
 
 ## Tests
 
-Standard library only, 114 tests, four fake instruments written to a temporary
+Standard library only, 115 tests, four fake instruments written to a temporary
 `--raiz` so the subprocess boundary is exercised rather than mocked:
 
 ```

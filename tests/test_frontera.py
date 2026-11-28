@@ -5,6 +5,7 @@ from __future__ import annotations
 import ast
 import json
 import os
+import platform
 import subprocess
 import sys
 import tempfile
@@ -1330,6 +1331,20 @@ class CensoDeCerosImplicitos(unittest.TestCase):
                              [os.path.join("paquete", "hondo", "lector.py")])
             self.assertEqual(censo["archivos"], 1)
             self.assertEqual(censo["podados"], [".venv"])
+
+    def test_el_censo_lleva_el_interprete_que_decidio_que_parsea(self):
+        """Same tree, same tool, different runtime: without the observer the two are one object."""
+        with tempfile.TemporaryDirectory() as caja:
+            with open(os.path.join(caja, "lector.py"), "w", encoding="utf-8") as f:
+                f.write("a = r.get('nuevos', 0)\n")
+            censo = ceros.censar(caja)
+            observado = {"implementacion": platform.python_implementation(),
+                         "version": platform.python_version()}
+            self.assertEqual(censo["interprete"], observado)
+            self.assertIn(f"interprete `{observado['implementacion']} {observado['version']}`",
+                          ceros.texto(censo))
+            otro = dict(censo, interprete={"implementacion": "CPython", "version": "3.11.0"})
+            self.assertNotEqual(recibo.canonico(censo), recibo.canonico(otro))
 
     def test_un_archivo_declarado_fuera_sale_del_censo_con_su_hueco(self):
         """`--excluir` names a scope; a file named there leaves, instead of pinning the run at 2."""

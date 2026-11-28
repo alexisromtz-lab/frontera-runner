@@ -38,6 +38,7 @@ import argparse
 import ast
 import fnmatch
 import os
+import platform
 import sys
 
 from .cli import RC_ARIDAD, RC_HALLAZGOS, RC_HUECO, RC_OK
@@ -54,6 +55,12 @@ EXCLUIDOS = (".git", ".hg", ".svn", ".venv*", "venv", "node_modules", "*.egg-inf
 def es_cero(valor) -> bool:
     """Un cero es un `int` o un `float` de valor cero. `False` no es un número aquí."""
     return type(valor) in (int, float) and valor == 0
+
+
+def _interprete() -> dict:
+    """Quién decidió qué archivo parsea: sin esto, `SINTAXIS` culpa al árbol de lo que hizo el runtime."""
+    return {"implementacion": platform.python_implementation(),
+            "version": platform.python_version()}
 
 
 def _podado(nombre: str, patrones) -> bool:
@@ -117,6 +124,10 @@ def censar(raiz, permitidos=frozenset(), excluidos=EXCLUIDOS) -> dict:
     `clave: null` y no se puede desactivar por clave: no hay nombre que declarar, así que tampoco
     hay clase que excusar — sólo la línea, si alguien la escribe entera.
 
+    El censo publica `interprete` porque cuánto de un árbol se puede leer no es sólo propiedad del
+    árbol: la misma copia deja 1 archivo ilegible bajo 3.14 y 6 bajo 3.11, y sin el intérprete una
+    caída de `archivos` no tiene causa a la vista.
+
     `excluidos` son patrones de poda: se cotejan contra el nombre de cada directorio y de cada
     archivo. Un archivo podado es superficie declarada fuera de alcance, no un hueco — pero sale
     en `podados`, porque una exclusión que no se publica es un denominador que se encogió solo.
@@ -156,8 +167,8 @@ def censar(raiz, permitidos=frozenset(), excluidos=EXCLUIDOS) -> dict:
             archivos += 1
             hallazgos.extend(_ceros_de(arbol, relativo, cotejo))
     hallazgos.sort(key=lambda h: (h["archivo"], h["linea"], h["expresion"]))
-    return {"archivos": archivos, "podados": sorted(podados), "ilegibles": ilegibles,
-            "permitidos": sorted(declarados), "hallazgos": hallazgos}
+    return {"interprete": _interprete(), "archivos": archivos, "podados": sorted(podados),
+            "ilegibles": ilegibles, "permitidos": sorted(declarados), "hallazgos": hallazgos}
 
 
 def salida(censo: dict) -> tuple:
@@ -271,7 +282,8 @@ def texto(censo: dict) -> str:
         "",
         f"archivos `{censo['archivos']}` · podados `{len(censo['podados'])}` · "
         f"ilegibles `{len(censo['ilegibles'])}` · permitidos `{len(censo['permitidos'])}` · "
-        f"hallazgos `{len(censo['hallazgos'])}`",
+        f"hallazgos `{len(censo['hallazgos'])}` · interprete "
+        f"`{censo['interprete']['implementacion']} {censo['interprete']['version']}`",
     ]
     if censo["hallazgos"]:
         lineas += ["", "| archivo | línea | expresión |", "|---|---|---|"]
