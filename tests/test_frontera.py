@@ -1331,6 +1331,29 @@ class CensoDeCerosImplicitos(unittest.TestCase):
             self.assertEqual(censo["archivos"], 1)
             self.assertEqual(censo["podados"], [".venv"])
 
+    def test_un_archivo_declarado_fuera_sale_del_censo_con_su_hueco(self):
+        """`--excluir` names a scope; a file named there leaves, instead of pinning the run at 2."""
+        with tempfile.TemporaryDirectory() as caja:
+            for nombre, fuente in (("roto.py", "print 'hola'\n"),
+                                   ("sano.py", "a = r.get('nuevos', 0)\n")):
+                with open(os.path.join(caja, nombre), "w", encoding="utf-8") as f:
+                    f.write(fuente)
+            sin_poda = ceros.censar(caja)
+            self.assertEqual(sin_poda["archivos"], 1)
+            self.assertEqual(sin_poda["podados"], [])
+            self.assertEqual(ceros.salida(sin_poda), (ceros.RC_HALLAZGOS, "CON_HALLAZGOS"))
+
+            con_poda = ceros.censar(caja, permitidos=frozenset({"nuevos"}), excluidos=("roto.py",))
+            self.assertEqual(con_poda["archivos"], 1)
+            self.assertEqual(con_poda["ilegibles"], [])
+            self.assertEqual(con_poda["podados"], ["roto.py"])
+            self.assertEqual(ceros.salida(con_poda), (ceros.RC_OK, "SIN_HALLAZGOS"))
+
+            self.assertEqual(ceros.main(["--permitidos", "nuevos", "--excluir", "roto.py", caja]),
+                             ceros.RC_OK)
+            self.assertEqual(ceros.main(["--permitidos", "nuevos", caja]),
+                             ceros.RC_HUECO)
+
     def test_un_archivo_que_no_parsea_es_un_hueco_y_no_un_cero(self):
         """An instrument that cannot read a file has not measured it clean -- it has not measured."""
         with tempfile.TemporaryDirectory() as caja:
