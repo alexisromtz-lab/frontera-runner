@@ -70,6 +70,16 @@ WHEELS_DE_RELEASE = re.compile(
     r"https://github\.com/alexisromtz-lab/frontera-runner/releases/download/\S+?\.whl"
 )
 
+# La base del acto, con sus tres eventos en el orden del fallback. `pull_request.base.sha` solo
+# existe en `pull_request`: invocado desde `push` la expresion llega vacia y `git worktree add
+# --detach /tmp/base ""` muere con un error de git que no nombra la causa.
+BASE_DEL_EVENTO = re.compile(
+    r"^[ \t]*BASE:[ \t]*\$\{\{[ \t]*inputs\.base[ \t]*\|\|[ \t]*"
+    r"github\.event\.pull_request\.base\.sha[ \t]*\|\|[ \t]*github\.event\.before[ \t]*\}\}[ \t]*$",
+    re.M,
+)
+GUARDA_DE_BASE = re.compile(r"sin base[^\n]*workflow_dispatch")
+
 UNIDADES = {
     "one": 1,
     "two": 2,
@@ -207,6 +217,31 @@ def violaciones_de_version_en_workflows(version, raiz=None):
                     ".github/workflows/%s:%d: fija `%s` y el manifiesto declara `%s`"
                     % (ruta.name, linea_de(texto, hallado.start()), hallado.group("ref"), version)
                 )
+    return problemas
+
+
+def violaciones_de_base_en_workflows(raiz=None):
+    """El flujo reutilizable nombra la base de todos los eventos que puede recibir.
+
+    Medido el 28-Nov-2026: la base se leia solo de `github.event.pull_request.base.sha`, asi que
+    un llamador que invocara el flujo desde `push` —o a mano con `workflow_dispatch`— recibia una
+    expresion vacia y un fallo de git que no nombraba la causa. El flujo no declara `permissions`
+    ni usa `secrets`: lo que exige a un repositorio ajeno es el token de fabrica, y nada mas.
+    """
+    raiz = raiz if raiz is not None else RAIZ
+    ruta = raiz / ".github" / "workflows" / "reusable-ceros.yml"
+    texto = ruta.read_text(encoding="utf-8")
+    problemas = []
+    if BASE_DEL_EVENTO.search(texto) is None:
+        problemas.append(
+            ".github/workflows/reusable-ceros.yml: la base no cae a `inputs.base` y "
+            "`github.event.before`, asi que en `push` y `workflow_dispatch` llega vacia"
+        )
+    if GUARDA_DE_BASE.search(texto) is None:
+        problemas.append(
+            ".github/workflows/reusable-ceros.yml: sin guarda que nombre el evento cuando la "
+            "base viene vacia"
+        )
     return problemas
 
 
@@ -348,6 +383,31 @@ class ElReadmeNoPrometeLoQueNoCorre(unittest.TestCase):
                 "README.md cita la etiqueta `v%s` y el repositorio no la tiene: %s"
                 % (version, resuelta.stderr.strip()),
             )
+
+    def test_el_flujo_reutilizable_tiene_base_en_todos_sus_eventos(self):
+        self.assertEqual(
+            violaciones_de_base_en_workflows(),
+            [],
+            "el flujo que un ajeno adopta no sabe construir la base fuera de `pull_request`",
+        )
+        original = (RAIZ / ".github" / "workflows" / "reusable-ceros.yml").read_text(
+            encoding="utf-8"
+        )
+        # El verde de arriba solo vale si el lector muerde: sin el fallback y sin la guarda.
+        with tempfile.TemporaryDirectory() as caja:
+            flujos = pathlib.Path(caja) / ".github" / "workflows"
+            flujos.mkdir(parents=True)
+            copia = flujos / "reusable-ceros.yml"
+            for mutilado in (
+                original.replace(" || github.event.before", ""),
+                original.replace("sin base", "error de base", 1),
+            ):
+                self.assertNotEqual(mutilado, original, "la mutacion no cambio nada: no prueba")
+                copia.write_text(mutilado, encoding="utf-8")
+                self.assertTrue(
+                    violaciones_de_base_en_workflows(pathlib.Path(caja)),
+                    "el lector de la base no ve un flujo mutilado: no mide",
+                )
 
     def test_el_lector_muerde(self):
         """Un verde que nunca se pone rojo no ha mostrado que mide: cinco mutaciones, cinco rojos."""
