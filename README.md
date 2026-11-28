@@ -530,6 +530,36 @@ files that could not be parsed are named, with their reason, instead of vanishin
 That is django's own deliberately broken test fixture. A census that silently dropped it would be
 publishing a denominator it did not measure.
 
+### The boundary: 4 of 11 shapes of an unmeasured zero
+
+The two rules are narrow on purpose — a `get` whose second argument is a zero literal, and an `or`
+with a zero among its values — and a narrow rule that is not published reads as a clean tree. Eleven
+ways of writing the same zero, one per file, censused as a tree (`tests/test_limite_del_censo.py`
+builds them and the suite fails if this table and the instrument diverge):
+
+| shape | seen as |
+|---|---|
+| `d.get("k", 0)` | `GET` |
+| `x or 0` | `OR` |
+| `x or 0.0` | `OR` |
+| `d.get("k") or 0` | `OR` |
+| `d.setdefault("k", 0)` | — |
+| `0 if k not in d else d[k]` | — |
+| `if k not in d: d[k] = 0` | — |
+| `collections.defaultdict(int)` | — |
+| `collections.Counter()` | — |
+| `d.get("k", CERO)` where `CERO = 0` | — |
+| `d.get("k", False)` | — |
+
+A tree written entirely with the six middle shapes censuses to `0` findings and exits `0`, and the
+exit code cannot tell you why. So the count is only readable next to the list: **0** means one of
+two things — nothing there, or nothing among these four shapes. `False` is the seventh silent one
+for a different reason: it is not a number here, and `es_cero` says so.
+
+Widening this is a decision with its own measurement — how many `setdefault` and `defaultdict` sites
+exist in trees we do not own, and how much noise each one adds — not a free extension of scope. The
+count above is what the instrument claims today.
+
 ## Measured, on four hand-built subjects
 
 Every number below comes from running the four real instruments from their own checkouts
@@ -569,7 +599,7 @@ the audit's own checkout, the ratchet's own checkout) saved 0–8 %.
 
 ## Tests
 
-Standard library only, 110 tests, four fake instruments written to a temporary
+Standard library only, 113 tests, four fake instruments written to a temporary
 `--raiz` so the subprocess boundary is exercised rather than mocked:
 
 ```
