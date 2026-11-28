@@ -333,28 +333,28 @@ It has no dependencies and no assumption about where it is imported from: instal
 3.11 environment it runs from `/` under `env -i`, and the census of a foreign tree reproduces byte
 for byte the digest produced from inside this repository.
 
-<!-- INDICE: frontera-runner · publicado 0.2.8 · medido 2026-11-28 · https://pypi.org/pypi/frontera-runner/json -->
+<!-- INDICE: frontera-runner · publicado 0.2.9 · medido 2026-11-28 · https://pypi.org/pypi/frontera-runner/json -->
 
-The index carries `0.2.8`, the tree this tag names: the tag push published it itself, over OIDC,
+The index carries `0.2.9`, the tree this tag names: the tag push published it itself, over OIDC,
 with no token stored anywhere. The comment above is not decoration: it is the dated measurement a
 test reads, and no command in this file may resolve through the index while the index serves
 something older than the manifest.
 
 ```bash
 # the index, pinned: no clone, no URL, no token
-uvx --from frontera-runner==0.2.8 ceros-implicitos .   # RC 1 · 3 zeros on ts-py-anchor-guard@b2897fe, cold, under `env -i`
+uvx --from frontera-runner==0.2.9 ceros-implicitos .   # RC 1 · 3 zeros on ts-py-anchor-guard@b2897fe, cold, under `env -i`
 # the wheel attached to the release, built from a clean export of the tag
-uvx --from https://github.com/alexisromtz-lab/frontera-runner/releases/download/v0.2.8/frontera_runner-0.2.8-py3-none-any.whl \
+uvx --from https://github.com/alexisromtz-lab/frontera-runner/releases/download/v0.2.9/frontera_runner-0.2.9-py3-none-any.whl \
     ceros-implicitos .     # RC 1 · 3 zeros on ts-py-anchor-guard@b2897fe, cold, under `env -i`
 # or the tag itself
-uvx --from git+https://github.com/alexisromtz-lab/frontera-runner@v0.2.8 ceros-implicitos .
+uvx --from git+https://github.com/alexisromtz-lab/frontera-runner@v0.2.9 ceros-implicitos .
 ```
 
 All three lines need [`uv`](https://docs.astral.sh/uv/getting-started/installation/), and that is
 the only prerequisite. Measured on 2026-11-28 on a stock macOS host with `env -i`, an empty `HOME`
 and a cold cache: `uvx` resolves through the index and runs the census in **7.1 s**, RC `1`;
 without `uv` the same line answers `uvx: No such file or directory`, RC `127`. `pip install
-frontera-runner==0.2.8` works the same way, but it needs an interpreter the index accepts: the
+frontera-runner==0.2.9` works the same way, but it needs an interpreter the index accepts: the
 `python3` that ships with macOS is `3.9.6` and the manifest asks for `>=3.11`, so there the
 resolution is refused by name instead of failing later on a missing `tomllib`. The three paths carry
 the same code — the index wheel and the release wheel differ in their ZIP metadata, not in a single
@@ -372,8 +372,8 @@ The pin is a version for the same reason the workflow pins a tag: a census is ev
 tree that was measured, and nothing else. A tag publishes itself to the index on push
 ([`publicar.yml`](.github/workflows/publicar.yml), OIDC, no stored token) and refuses to publish
 when the tag and the manifest disagree: the run is red and says what it is missing, and the index
-never ends up carrying a version whose tree is not the one tagged. In this file `0.2.8` is the tree
-that the tag `v0.2.8` and the workflow default below also name.
+never ends up carrying a version whose tree is not the one tagged. In this file `0.2.9` is the tree
+that the tag `v0.2.9` and the workflow default below also name.
 
 A tag that was cut before the publisher existed can still be published, because a tag cannot be
 pushed twice and the index is where a stranger looks first: the workflow can be dispatched with the
@@ -392,7 +392,7 @@ worktree, the invocation — is published as a reusable workflow. Adoption is on
 on: [pull_request]
 jobs:
   ceros:
-    uses: alexisromtz-lab/frontera-runner/.github/workflows/reusable-ceros.yml@v0.2.8
+    uses: alexisromtz-lab/frontera-runner/.github/workflows/reusable-ceros.yml@v0.2.9
     with:
       excluir: "bench,tests"      # optional: declared scope, not a waiver
 ```
@@ -408,7 +408,7 @@ jobs:
     steps:
       - uses: actions/checkout@v4
         with: { fetch-depth: 0 }
-      - run: python -m pip install --quiet "git+https://github.com/alexisromtz-lab/frontera-runner@v0.2.8"
+      - run: python -m pip install --quiet "git+https://github.com/alexisromtz-lab/frontera-runner@v0.2.9"
       - run: git worktree add --detach /tmp/base "${{ github.event.pull_request.base.sha }}"
       - run: ceros-implicitos --base /tmp/base .
 ```
@@ -471,10 +471,10 @@ survives a change to `_forma` without needing a fifth repository to re-measure i
 
 ## The wheel is two objects: the members and the container
 
-Two artifacts of one release answer `200` and disagree. Measured on 2026-11-28, the index serves
-`…/frontera_runner-0.2.8-py3-none-any.whl` with digest `3196bf4c…` and the asset attached to the
-release of that tag carries `ad9e7936…`. The fifteen members of the two files are byte for byte the
-same file: same names, same per-member SHA-256, nothing added, nothing missing. The containers
+Two artifacts of one release answer `200` and disagree. Measured on 2026-11-28 on the 0.2.8
+release, the wheel the index serves carries digest `3196bf4c…` and the asset attached to the
+release of that version carries `ad9e7936…`. The fifteen members of the two files are byte for byte
+the same file: same names, same per-member SHA-256, nothing added, nothing missing. The containers
 differ because the index re-packaged the ZIP — a header, a timestamp, an ordering — and not one
 executable byte moved.
 
@@ -700,10 +700,9 @@ our counter to their selector, and this time the hole is named at the point wher
 The table above was measured with a wheel built from the tree, not with the published one, so it is
 worth saying which half of it reproduces. The **file** does not: `uv build` on the same tree gives
 `sha256:bf2c673f…` and the Release asset is `sha256:da2edec6…`, because a wheel carries the build's
-timestamps. The **receipts** do: the ten trees above, censused again with
-`--from …/releases/download/v0.2.8/frontera_runner-0.2.8-py3-none-any.whl` under `env -i`, produce
-ten files that are `cmp`-identical to the ten the local wheel produced — seals included, so this is
-not a table that only reproduces on the machine that wrote it.
+timestamps. The **receipts** do: the ten trees above, censused again from the wheel attached to that
+release under `env -i`, produce ten files that are `cmp`-identical to the ten the local wheel
+produced — seals included, so this is not a table that only reproduces on the machine that wrote it.
 
 ### Ten more, and the two zeros are measured ones
 
