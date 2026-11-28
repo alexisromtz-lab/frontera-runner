@@ -59,6 +59,13 @@ EJECUTABLE = re.compile(r"(?<![\w./-])(?P<nombre>(?:frontera|ceros)(?:-[a-z0-9]+
 
 WHEEL = re.compile(r"\S+\.whl")
 
+# Un pin ejecutable dentro de un flujo: `uses: ...@vX.Y.Z` o el `default:` de un input. La prosa
+# que nombra una release pasada (un comentario, una `description:`) no es un pin y no entra aqui:
+# es la misma distincion que el lector del README ya tuvo que aprender.
+PIN_DE_FLUJO = re.compile(
+    r"^[ \t]*(?:uses:[ \t]*\S+@|default:[ \t]*[\"']?)(?P<ref>v\d+\.\d+\.\d+)[\"']?[ \t]*$", re.M
+)
+
 WHEELS_DE_RELEASE = re.compile(
     r"https://github\.com/alexisromtz-lab/frontera-runner/releases/download/\S+?\.whl"
 )
@@ -181,6 +188,28 @@ def violaciones_de_version(texto, version, ejecutables):
     return problemas
 
 
+def violaciones_de_version_en_workflows(version, raiz=None):
+    """Un flujo que un ajeno adopta cita la version que el manifiesto declara.
+
+    `reusable-ceros.yml` publica `version: vX.Y.Z` como default, asi que un llamador que no pasa
+    `version:` instala el instrumento que el default nombre, no el que acaba de corregirse. Esa
+    copia no la leia nadie: medido el 28-Nov-2026, el default decia `v0.2.5` con `v0.2.6` en el
+    manifiesto, asi que la poda por archivo del PR #36 y el `interprete` del #37 no llegaban a
+    ningun consumidor que no escribiera el pin a mano.
+    """
+    raiz = raiz if raiz is not None else RAIZ
+    problemas = []
+    for ruta in sorted((raiz / ".github" / "workflows").glob("*.yml")):
+        texto = ruta.read_text(encoding="utf-8")
+        for hallado in PIN_DE_FLUJO.finditer(texto):
+            if hallado.group("ref") != "v" + version:
+                problemas.append(
+                    ".github/workflows/%s:%d: fija `%s` y el manifiesto declara `%s`"
+                    % (ruta.name, linea_de(texto, hallado.start()), hallado.group("ref"), version)
+                )
+    return problemas
+
+
 def seccion(texto, titulo):
     inicio = re.search(r"^##\s+%s\s*$" % re.escape(titulo), texto, re.M)
     if inicio is None:
@@ -275,6 +304,27 @@ class ElReadmeNoPrometeLoQueNoCorre(unittest.TestCase):
             self.manifiesto["version"],
             "`frontera_runner/__init__.py` y `pyproject.toml` declaran versiones distintas",
         )
+        self.assertEqual(
+            violaciones_de_version_en_workflows(self.manifiesto["version"]),
+            [],
+            "un flujo que un ajeno adopta fija una etiqueta y el manifiesto declara otra",
+        )
+        # El verde de arriba solo vale si el lector muerde: el mismo flujo, con un pin viejo.
+        desfasada = "0.0.1" if self.manifiesto["version"] != "0.0.1" else "0.0.2"
+        with tempfile.TemporaryDirectory() as caja:
+            flujos = pathlib.Path(caja) / ".github" / "workflows"
+            flujos.mkdir(parents=True)
+            (flujos / "ajeno.yml").write_text(
+                "on:\n  workflow_call:\n    inputs:\n      version:\n"
+                '        default: "v%s"\n        type: string\n' % desfasada,
+                encoding="utf-8",
+            )
+            self.assertTrue(
+                violaciones_de_version_en_workflows(
+                    self.manifiesto["version"], pathlib.Path(caja)
+                ),
+                "el lector del flujo no ve un default desfasado: no mide",
+            )
 
     def test_cada_etiqueta_citada_existe_en_el_repositorio(self):
         if not (RAIZ / ".git").exists():
