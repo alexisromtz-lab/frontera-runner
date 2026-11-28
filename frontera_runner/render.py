@@ -96,6 +96,8 @@ def _detalle(recibo: Mapping) -> list[str]:
             pin = registro["pin"]
             lineas.append(f"- pin declarado: `{pin.get('estado')}` · "
                           f"commit `{str(pin.get('commit_declarado') or 'NO_MEDIDO')[:12]}`")
+        if registro.get("remedio"):
+            lineas.append(f"- remedio, sin clonar: `{registro['remedio']}`")
         denominador = _denominador_celda(registro["denominador"])
         lineas.append(f"- denominador: {denominador}")
         if registro.get("hallazgos_declarados") is not None:

@@ -95,6 +95,8 @@ def _sin_ejecutar(instrumento: inst.Instrumento, estado: str, razon: str,
     if resolucion:
         registro.update({k: resolucion.get(k) for k in
                          ("version", "commit", "huella", "procedencia", "pin")})
+    if razon == "INSTRUMENTO_AUSENTE" and instrumento.rueda:
+        registro["remedio"] = instrumento.remedio()
     return registro
 
 

@@ -95,6 +95,13 @@ of being read as a clean run.
 Omitting it means *find them*, which is the only route a consumer repository has: it has no four
 sibling clones, and it installs the instruments into the environment instead.
 
+When both routes come up empty the row is `INSTRUMENTO_AUSENTE`, and it now carries a `remedio`:
+one copyable line that adds the release asset the instrument's contract was measured against. It
+is not advice — it is the command the run was trying to be, with the missing bytes named, so a
+reader is never left holding a name with no public artefact behind it. None of the four instruments
+is on the index; this runner is. A remedy that pointed at the index would send the reader to a
+`404`: measured on 2026-11-28, `pypi.org/pypi/<instrumento>/json` answers `404` for all four.
+
 A pin (`--pines archivo.json`, `{"instrumento": {"commit": …, "version": …}}`) is a **declaration**
 and never a measurement. In `CLON` it is checked against the commit that was read (`VERIFICADO` /
 `DIVERGE`); in `PAQUETE` it cannot be, and the row says `NO_VERIFICABLE` rather than claiming a
@@ -135,7 +142,9 @@ not for publishing a check.
 `--json` writes the canonical form: sorted keys, `ensure_ascii=False`, two-space indent, one
 trailing newline, and `sello` = `sha256` over that form without the seal. Every executor carries
 its own identity — `version`, `commit` of its repository (`null` when installed), `huella`, a
-`sha256` over its package's `.py` files by relative path and content, and `procedencia`. Five laws
+`sha256` over its package's `.py` files by relative path and content, and `procedencia`. A row that
+could not find its instrument also carries `remedio`, the line that installs the missing bytes; an
+`APLICABLE` row has no such field, because it has nothing to remedy. Five laws
 are checked over the body (`schema: 2`):
 
 | law | what it refuses |
@@ -320,7 +329,7 @@ for byte the digest produced from inside this repository.
 
 <!-- INDICE: frontera-runner · publicado 0.2.0 · medido 2026-11-28 · https://pypi.org/pypi/frontera-runner/json -->
 
-The index carries `0.2.0`, the version whose upload succeeded. `0.2.2` is not there yet — the
+The index carries `0.2.0`, the version whose upload succeeded. `0.2.3` is not there yet — the
 publisher for this repository is still unregistered — so the shortest paths that work today need
 neither a clone nor the index. The comment above is not decoration: it is the dated measurement a
 test reads, and no command in this file may resolve through the index while the index serves
@@ -328,18 +337,18 @@ something older than the manifest.
 
 ```bash
 # the wheel attached to the release, built from a clean export of the tag
-uvx --from https://github.com/alexisromtz-lab/frontera-runner/releases/download/v0.2.2/frontera_runner-0.2.2-py3-none-any.whl \
+uvx --from https://github.com/alexisromtz-lab/frontera-runner/releases/download/v0.2.3/frontera_runner-0.2.3-py3-none-any.whl \
     ceros-implicitos .     # RC 1 · 3 zeros on ts-py-anchor-guard@b2897fe, cold, under `env -i`
 # or the tag itself
-uvx --from git+https://github.com/alexisromtz-lab/frontera-runner@v0.2.2 ceros-implicitos .
+uvx --from git+https://github.com/alexisromtz-lab/frontera-runner@v0.2.3 ceros-implicitos .
 ```
 
 The pin is a version for the same reason the workflow pins a tag: a census is evidence about the
 tree that was measured, and nothing else. A tag publishes itself to the index on push
 ([`publicar.yml`](.github/workflows/publicar.yml), OIDC, no stored token) and refuses to publish
-when the tag and the manifest disagree — which is why `0.2.2` is absent from the index rather than
-wrong there: the run is red and says what it is missing. In this file `0.2.2` is the tree that the
-tag `v0.2.2` and the workflow default below also name.
+when the tag and the manifest disagree: the run is red and says what it is missing, and the index
+never ends up carrying a version whose tree is not the one tagged. In this file `0.2.3` is the tree
+that the tag `v0.2.3` and the workflow default below also name.
 
 The whole act — checkout with full history, the interpreter, the install, the base tree as a
 worktree, the invocation — is published as a reusable workflow. Adoption is one reference:
@@ -349,7 +358,7 @@ worktree, the invocation — is published as a reusable workflow. Adoption is on
 on: [pull_request]
 jobs:
   ceros:
-    uses: alexisromtz-lab/frontera-runner/.github/workflows/reusable-ceros.yml@v0.2.2
+    uses: alexisromtz-lab/frontera-runner/.github/workflows/reusable-ceros.yml@v0.2.3
     with:
       excluir: "bench,tests"      # optional: declared scope, not a waiver
 ```
@@ -365,7 +374,7 @@ jobs:
     steps:
       - uses: actions/checkout@v4
         with: { fetch-depth: 0 }
-      - run: python -m pip install --quiet "git+https://github.com/alexisromtz-lab/frontera-runner@v0.2.2"
+      - run: python -m pip install --quiet "git+https://github.com/alexisromtz-lab/frontera-runner@v0.2.3"
       - run: git worktree add --detach /tmp/base "${{ github.event.pull_request.base.sha }}"
       - run: ceros-implicitos --base /tmp/base .
 ```
@@ -415,7 +424,7 @@ the copy and for the reference.
 The third consumer is the one that found the last defect. In `git-complement-audit` a declaration
 copied from the source file —`registro.get("saldo", 0)`— left the gate red, because the node was
 compared as `ast.unparse` renders it, `registro.get('saldo', 0)`, and the delta table never prints
-the expression to copy. `v0.2.2` compares the declaration as an expression, so both spellings
+the expression to copy. `v0.2.3` compares the declaration as an expression, so both spellings
 excuse and a declaration that merely looks alike still does not: green through the reference at
 [runs/46161720615](https://github.com/alexisromtz-lab/git-complement-audit/actions/runs/46161720615),
 and the four-cell matrix — undeclared `1`, source spelling `0`, `ast.unparse` spelling `0`,
@@ -480,8 +489,8 @@ the audit's own checkout, the ratchet's own checkout) saved 0–8 %.
 
 ## Tests
 
-Standard library only, ninety-nine tests, four fake instruments written to a temporary `--raiz` so
-the subprocess boundary is exercised rather than mocked:
+Standard library only, 107 tests, four fake instruments written to a temporary
+`--raiz` so the subprocess boundary is exercised rather than mocked:
 
 ```
 /opt/homebrew/bin/python3.14 -m unittest discover -s tests
