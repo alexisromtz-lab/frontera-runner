@@ -30,6 +30,12 @@ jobs:
   publicar:
     runs-on: ubuntu-latest
     environment: pypi
+    # El tag que este acto publica, en un solo sitio: el `checkout` y la compuerta lo leen de
+    # aqui. Bajo `workflow_dispatch` desde `main`, `GITHUB_REF_NAME` vale `main`, no el tag que
+    # nombra el despacho — medido el 28-Nov-2026: la corrida 46187315002 paro con
+    # `tag=main pyproject=0.2.8 init=0.2.8`, cerrando bien y por el motivo equivocado.
+    env:
+      TAG_NOMBRADO: ${{ inputs.tag || github.ref_name }}
     steps:
       - uses: actions/checkout@v4
         with:
@@ -42,7 +48,7 @@ jobs:
       # que ya corre en la suite: aqui se ejecuta antes de publicar, no despues.
       - name: el tag y el manifiesto dicen lo mismo
         run: |
-          tag="${GITHUB_REF_NAME#v}"
+          tag="${TAG_NOMBRADO#v}"
           pyproject=$(python -c "import tomllib,pathlib;print(tomllib.loads(pathlib.Path('pyproject.toml').read_text())['project']['version'])")
           init=$(python -c "import pathlib,re;print(re.search(r'__version__\s*=\s*\"([^\"]+)\"',pathlib.Path('frontera_runner/__init__.py').read_text()).group(1))")
           test "$tag" = "$pyproject" && test "$tag" = "$init" || {
