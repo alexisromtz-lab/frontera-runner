@@ -409,7 +409,7 @@ class ElAnclaSigueSiendoVerdad(unittest.TestCase):
                 for renglon in sumas.decode("utf-8").splitlines():
                     partes = renglon.split()
                     if len(partes) == 2:
-                        publicado[partes[1].lstrip("*")] = partes[0]
+                        publicado[partes[1]] = partes[0]
                 self.assertIn(nombre, publicado, "SHA256SUMS.txt no cubre `%s`" % nombre)
                 self.assertEqual(
                     hashlib.sha256(cuerpo).hexdigest(),
