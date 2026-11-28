@@ -333,15 +333,16 @@ It has no dependencies and no assumption about where it is imported from: instal
 3.11 environment it runs from `/` under `env -i`, and the census of a foreign tree reproduces byte
 for byte the digest produced from inside this repository.
 
-<!-- INDICE: frontera-runner · publicado 0.2.0 · medido 2026-11-28 · https://pypi.org/pypi/frontera-runner/json -->
+<!-- INDICE: frontera-runner · publicado 0.2.8 · medido 2026-11-28 · https://pypi.org/pypi/frontera-runner/json -->
 
-The index carries `0.2.0`, the version whose upload succeeded. `0.2.5` is not there yet — the
-publisher for this repository is still unregistered — so the shortest paths that work today need
-neither a clone nor the index. The comment above is not decoration: it is the dated measurement a
+The index carries `0.2.8`, the tree this tag names: the tag push published it itself, over OIDC,
+with no token stored anywhere. The comment above is not decoration: it is the dated measurement a
 test reads, and no command in this file may resolve through the index while the index serves
 something older than the manifest.
 
 ```bash
+# the index, pinned: no clone, no URL, no token
+uvx --from frontera-runner==0.2.8 ceros-implicitos .   # RC 1 · 3 zeros on ts-py-anchor-guard@b2897fe, cold, under `env -i`
 # the wheel attached to the release, built from a clean export of the tag
 uvx --from https://github.com/alexisromtz-lab/frontera-runner/releases/download/v0.2.8/frontera_runner-0.2.8-py3-none-any.whl \
     ceros-implicitos .     # RC 1 · 3 zeros on ts-py-anchor-guard@b2897fe, cold, under `env -i`
@@ -349,13 +350,17 @@ uvx --from https://github.com/alexisromtz-lab/frontera-runner/releases/download/
 uvx --from git+https://github.com/alexisromtz-lab/frontera-runner@v0.2.8 ceros-implicitos .
 ```
 
-Both lines need [`uv`](https://docs.astral.sh/uv/getting-started/installation/), and that is the
-only prerequisite. Measured on 2026-11-28 on a stock macOS host with `env -i`, an empty `HOME` and a
-cold cache: `uvx` resolves and runs the census in **7.2 s**, RC `1`. Without `uv` the same line
-answers `uvx: No such file or directory`, RC `127`; the `python3` that ships with macOS is `3.9.6`
-and cannot import the package at all (no `tomllib`), so `pip install` is not the fallback it looks
-like. The wheel and the tag carry the same code: installed from either, the receipt declares the
-same `huella`.
+All three lines need [`uv`](https://docs.astral.sh/uv/getting-started/installation/), and that is
+the only prerequisite. Measured on 2026-11-28 on a stock macOS host with `env -i`, an empty `HOME`
+and a cold cache: `uvx` resolves through the index and runs the census in **7.1 s**, RC `1`;
+without `uv` the same line answers `uvx: No such file or directory`, RC `127`. `pip install
+frontera-runner==0.2.8` works the same way, but it needs an interpreter the index accepts: the
+`python3` that ships with macOS is `3.9.6` and the manifest asks for `>=3.11`, so there the
+resolution is refused by name instead of failing later on a missing `tomllib`. The three paths carry
+the same code — the index wheel and the release wheel differ in their ZIP metadata, not in a single
+member — so installed from any of them the receipt declares the same `huella`. The `SHA256SUMS.txt`
+attached to the release certifies the release asset, and only that asset: verifying an index
+download against it answers a red that is not a defect.
 
 The release asset is not uploaded by hand: [`publicar.yml`](.github/workflows/publicar.yml) builds
 it from the tag and attaches it to the tag's Release in the same act that cuts the tag, and can be
@@ -372,10 +377,11 @@ that the tag `v0.2.8` and the workflow default below also name.
 
 A tag that was cut before the publisher existed can still be published, because a tag cannot be
 pushed twice and the index is where a stranger looks first: the workflow can be dispatched with the
-tag as input. Measured on 2026-11-28, the index served `0.2.0` while this tree was at `0.2.8` —
-eight releases that only ever existed as Release assets — so the dispatch is the way back, not a
-convenience. The same step refuses two cases by name instead of publishing through them: a version
-the index already serves (`YA_SERVIDA`) and an index that does not answer (`NO_MEDIDO`). Neither a
+tag as input. That is how the eight releases that had only ever existed as Release assets came
+back. Measured on 2026-11-28, the index served `0.2.0` while this tree was at `0.2.8`, and a single
+re-run of the failed publish for the tag put `0.2.8` on the index without touching a byte of the
+tree. The same step refuses two cases by name instead of publishing through them: a version the
+index already serves (`YA_SERVIDA`) and an index that does not answer (`NO_MEDIDO`). Neither a
 republish nor a blind upload is something a version number can absorb.
 
 The whole act — checkout with full history, the interpreter, the install, the base tree as a
