@@ -636,6 +636,48 @@ timestamps. The **receipts** do: the ten trees above, censused again with
 ten files that are `cmp`-identical to the ten the local wheel produced — seals included, so this is
 not a table that only reproduces on the machine that wrote it.
 
+### Ten more, and the two zeros are measured ones
+
+Same published wheel, same `env -i`, same four instruments, ten trees picked for shapes the first
+ten did not have: a project that ships thousands of test modules (`pydantic`), a suite whose tests
+are the product (`sqlalchemy`), a test framework auditing itself (`pytest`). CPython 3.14.0 here,
+because `uvx` resolves it and nothing here pins otherwise:
+
+| tree | `.py` | test files | `fiber-ast-lint` candidates | files it could not parse | `test-ordinal-ratchet` | RC | seal |
+|---|---|---|---|---|---|---|---|
+| `pydantic/pydantic` `6449f80` | 3 163 | 3 096 | 9 | 0 | APLICABLE | 1 | `sha256:021469d6…` |
+| `fastapi/fastapi` `05e6df7` | 1 233 | 676 | 6 | 0 | APLICABLE | 1 | `sha256:df9b6489…` |
+| `sqlalchemy/sqlalchemy` `9c88919` | 678 | 346 | 19 | 0 | APLICABLE | 1 | `sha256:39bce3df…` |
+| `HypothesisWorks/hypothesis` `3beed83` | 464 | 338 | 8 | 0 | APLICABLE | 1 | `sha256:44315352…` |
+| `python-poetry/poetry` `3cc663a` | 412 | 241 | 8 | 0 | APLICABLE | 1 | `sha256:b7b43c11…` |
+| `tox-dev/tox` `6aa26c8` | 274 | 140 | 0 | 0 | APLICABLE | 0 | `sha256:aca42a05…` |
+| `pytest-dev/pytest` `98b6887` | 274 | 125 | 2 | 0 | APLICABLE | 1 | `sha256:3463beea…` |
+| `aio-libs/aiohttp` `34cd9be` | 173 | 84 | 7 | 0 | APLICABLE | 1 | `sha256:1499783b…` |
+| `pallets/click` `08b803c` | 91 | 59 | 0 | 0 | APLICABLE | 0 | `sha256:3eefa6cc…` |
+| `encode/starlette` `c150aac` | 84 | 35 | 1 | 0 | APLICABLE | 1 | `sha256:13b46846…` |
+
+6 846 modules, 5 140 test files, 60 candidates, and **zero** files no parser could read. Eight rows
+leave at `1` and two at `0` — `tox-dev/tox` and `pallets/click` — and those two are the reason the
+table is here. A frontier that only knows how to find something is a detector of activity, not of
+absence: `click` has 91 modules and 59 test files, none of them in the four shapes, and the receipt
+says exactly that, sealed. Twenty trees now, and the second ten are not more of the first: the first
+ten had 50 unread files between them, these ten have none.
+
+One row moved for a reason worth naming. `aiohttp` is the only tree where `test-ordinal-ratchet`
+leaves at `1`, and its four findings are test **names**: `tests/test_web_functional.py` carries
+`test_100_continue_custom` and three siblings. A name that opens with digits is an ordinal that
+sorts before every other test in its module, which is the class that instrument exists to see. A
+finding about a tree we do not own, published unedited, not a defect we are quietly fixing.
+
+And the first table's `44` deserves the same reading, because a number without its meaning is
+decoration. Measured with `ast.parse` under CPython 3.11, 60 files under `PyCQA/pylint` fail to
+parse, and **every one of them lives under `tests/` or `doc/data`**: `tests/functional` 49,
+`doc/data` 6, `tests/regrtest_data` 3, `tests/input` 1, `tests/reporters` 1. That is code whose job
+is not to parse. The census is right to count them as unread and right not to call them a finding;
+whether a tree's deliberately-broken fixtures are subject or matter is a scope decision this
+frontier has not taken, and taking it silently would be the same defect as reading a zero as a
+count.
+
 ### The boundary: 4 of 11 shapes of an unmeasured zero
 
 The two rules are narrow on purpose — a `get` whose second argument is a zero literal, and an `or`
