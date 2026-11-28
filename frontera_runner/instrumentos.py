@@ -35,6 +35,15 @@ NO_MEDIDO = "NO_MEDIDO"
 #: and counting them here would make a stale note block a merge.
 CLASES_FALLANTES_AUDITORIA = ("ORPHAN_CODE", "ORPHAN_SECRET_RISK", "HISTORY_SECRET_RISK")
 
+#: The runner's own published artefact. The receipt names a version, so the remedy must fetch
+#: exactly those bytes: the index is not that place (it served `0.2.0` while the receipt was signed
+#: by `0.2.3` and answered `No solution found`, measured 2026-11-28), and building the tag is a
+#: second derivation of the same code -- measured the same day, wheel and tag carry the same
+#: `huella` (`ccf966d...`) and neither carries a `commit`, so the cheaper term wins. Every term of a
+#: remedy is now a release asset, the runner's included.
+URL_DEL_GENERADOR = ("https://github.com/alexisromtz-lab/frontera-runner/releases/download/"
+                     "v{version}/frontera_runner-{version}-py3-none-any.whl")
+
 #: Separator inside one finding's identity. Every field is escaped with `_parte`, so the key can
 #: be read back by splitting on a `|` that is genuinely a separator.
 SEP = "|"
@@ -88,12 +97,12 @@ class Instrumento:
         """The single line that installs this instrument's bytes from outside the repository.
 
         A receipt that says `INSTRUMENTO_AUSENTE` and stops hands the reader a dead end: the
-        runner is on the index, none of the four instruments is, so the missing piece cannot
-        be guessed from the name. The line keeps the runner at the version that is running and
-        adds exactly the wheel this instrument was measured against.
+        missing piece cannot be guessed from the name. The line keeps the runner at the version
+        that is running -- as its own release asset, not from the index, which only has old
+        versions -- and adds exactly the wheel this instrument was measured against.
         """
-        return (f"uvx --from frontera-runner=={__version__} --with {self.rueda} "
-                f"frontera-runner {sujeto} --json")
+        return (f"uvx --from {URL_DEL_GENERADOR.format(version=__version__)} "
+                f"--with {self.rueda} frontera-runner {sujeto} --json")
 
     def ruta_python(self, repo: str) -> str:
         """Where the package must be put on `PYTHONPATH` -- a `src/` layout is not optional."""

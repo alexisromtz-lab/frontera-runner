@@ -99,8 +99,19 @@ When both routes come up empty the row is `INSTRUMENTO_AUSENTE`, and it now carr
 one copyable line that adds the release asset the instrument's contract was measured against. It
 is not advice — it is the command the run was trying to be, with the missing bytes named, so a
 reader is never left holding a name with no public artefact behind it. None of the four instruments
-is on the index; this runner is. A remedy that pointed at the index would send the reader to a
-`404`: measured on 2026-11-28, `pypi.org/pypi/<instrumento>/json` answers `404` for all four.
+is on the index. A remedy that pointed at the index would send the reader to a `404`: measured on
+2026-11-28, `pypi.org/pypi/<instrumento>/json` answers `404` for all four.
+
+The runner's own term used to be the exception, written `frontera-runner==<version>`, and that is
+worse than a `404` because it looks like it should work. Pasted verbatim on 2026-11-28 it answered
+`× No solution found when resolving tool dependencies: … no version of frontera-runner==0.2.3` —
+the index serves `0.2.0`, the receipt was signed by `0.2.3`, and the reader's first contact with
+the tool was a line that does not run. The first term is now the runner's own wheel on its release,
+so all five terms are release assets and none of them resolves through the index. Pointing it at
+the tag instead was measured too: wheel and `git+…@v0.2.3` build the same code and agree on the
+`huella` (`sha256:ccf966da…`), and neither carries a `commit` — an installed copy has no `.git` —
+so the term that costs no build wins, and the remedy stays one line that can be pasted into a
+shell.
 
 A pin (`--pines archivo.json`, `{"instrumento": {"commit": …, "version": …}}`) is a **declaration**
 and never a measurement. In `CLON` it is checked against the commit that was read (`VERIFICADO` /
@@ -489,7 +500,7 @@ the audit's own checkout, the ratchet's own checkout) saved 0–8 %.
 
 ## Tests
 
-Standard library only, 107 tests, four fake instruments written to a temporary
+Standard library only, 108 tests, four fake instruments written to a temporary
 `--raiz` so the subprocess boundary is exercised rather than mocked:
 
 ```

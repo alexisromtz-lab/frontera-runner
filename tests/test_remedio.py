@@ -69,6 +69,21 @@ class TestLaRuedaDeclarada(unittest.TestCase):
                 hallado = ACTIVO.match(instrumento.rueda)
                 self.assertEqual(hallado.group("etiqueta"), "v" + hallado.group("version"))
 
+    def test_el_remedio_nombra_el_activo_publicado_del_generador(self):
+        """El primer termino del remedio tambien tiene que existir fuera del arbol.
+
+        Medido el 28-Nov-2026: la forma de indice (`frontera-runner==0.2.3`) contesto
+        `No solution found` porque el indice solo servia 0.2.0. Un remedio cuyos cinco terminos
+        son activos de Release no depende de que el indice este al dia.
+        """
+        hallado = ACTIVO.match(inst.URL_DEL_GENERADOR.format(version=frontera_runner.__version__))
+        self.assertIsNotNone(hallado, "el generador no se nombra por activo de release: %r"
+                             % (inst.URL_DEL_GENERADOR,))
+        self.assertEqual(hallado.group("repo"), "frontera-runner")
+        self.assertEqual(hallado.group("paquete"), "frontera_runner")
+        self.assertEqual(hallado.group("version"), frontera_runner.__version__,
+                         "la rueda tiene que ser la de la version que firma el recibo")
+
 
 class TestElRemedioSeDeriva(unittest.TestCase):
     """La fila hereda lo declarado; nada se estampa de oficio."""
@@ -94,8 +109,12 @@ class TestElRemedioSeDeriva(unittest.TestCase):
             with self.subTest(instrumento=nombre):
                 self.assertEqual(registro["razon"], "INSTRUMENTO_AUSENTE")
                 self.assertIn("remedio", registro)
-                self.assertIn("frontera-runner==%s" % frontera_runner.__version__,
-                              registro["remedio"])
+                self.assertIn(inst.URL_DEL_GENERADOR.format(
+                    version=frontera_runner.__version__), registro["remedio"])
+                self.assertNotIn("frontera-runner==", registro["remedio"],
+                                 "un remedio contra el indice nombra una version que el indice "
+                                 "no sirve: medido el 28-Nov-2026, `uvx` contesto `No solution "
+                                 "found` para 0.2.3 antes de que esta linea fuera por activo")
                 self.assertIn(inst.POR_NOMBRE[nombre].rueda, registro["remedio"])
 
     def test_la_linea_se_puede_pegar_tal_cual(self):
@@ -104,6 +123,9 @@ class TestElRemedioSeDeriva(unittest.TestCase):
         piezas = shlex.split(instrumento.remedio("sujeto"))
         self.assertEqual(piezas[:2], ["uvx", "--from"],
                          "la primera pieza tiene que ser el runner, no el instrumento")
+        self.assertEqual(piezas[2], inst.URL_DEL_GENERADOR.format(
+            version=frontera_runner.__version__),
+            "el runner viaja como su propio activo de Release: el indice no sirve esta version")
         self.assertIn("--with", piezas)
         self.assertEqual(piezas[piezas.index("--with") + 1], instrumento.rueda,
                          "la rueda tiene que ir sola detras de `--with`, sin comillas")
@@ -137,19 +159,21 @@ class TestElRemedioSeDeriva(unittest.TestCase):
 class TestElActivoResponde(unittest.TestCase):
     """Opt-in: `FRONTERA_VERIFICAR_EXTERNO=1` baja cada rueda. Sin red, no vota."""
 
-    def test_las_cuatro_ruedas_se_descargan(self):
+    def test_las_cinco_piezas_del_remedio_se_descargan(self):
         if os.environ.get("FRONTERA_VERIFICAR_EXTERNO") != "1":
             self.skipTest("sin FRONTERA_VERIFICAR_EXTERNO=1: un test con HTTP cambia de veredicto "
                           "fuera del arbol y enrojece en un `env -i` sin red")
-        for instrumento in inst.INSTRUMENTOS:
-            with self.subTest(instrumento=instrumento.nombre):
+        piezas = [(i.nombre, i.rueda) for i in inst.INSTRUMENTOS]
+        piezas.append(("frontera-runner", inst.URL_DEL_GENERADOR.format(
+            version=frontera_runner.__version__)))
+        for nombre, rueda in piezas:
+            with self.subTest(instrumento=nombre):
                 try:
-                    with urllib.request.urlopen(instrumento.rueda, timeout=60) as respuesta:
+                    with urllib.request.urlopen(rueda, timeout=60) as respuesta:
                         self.assertEqual(respuesta.status, 200)
                         self.assertGreater(int(respuesta.headers.get("Content-Length") or 0), 0)
                 except urllib.error.HTTPError as error:
-                    self.fail("el remedio de %s no se descarga: HTTP %d"
-                              % (instrumento.nombre, error.code))
+                    self.fail("el remedio de %s no se descarga: HTTP %d" % (nombre, error.code))
 
 
 if __name__ == "__main__":
