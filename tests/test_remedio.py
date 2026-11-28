@@ -119,24 +119,18 @@ class TestElRemedioSeDeriva(unittest.TestCase):
         self.assertIn("--with", piezas)
         self.assertEqual(piezas[piezas.index("--with") + 1], instrumento.rueda)
 
-    def test_la_etiqueta_que_el_remedio_nombra_existe_en_este_repositorio(self):
-        """Un remedio por etiqueta vale lo que valga la etiqueta: si no existe, es una cita.
+    def test_el_remedio_nombra_el_activo_publicado_del_generador(self):
+        """El generador tambien viaja como activo de Release: si no, la linea no corre.
 
-        Se salta sin historial (`sdist`, clon superficial): sin `.git` no hay refs que resolver,
-        y un salto declarado no es un verde.
+        Se coteja la forma, no el texto: repositorio, etiqueta y nombre PEP 427 derivados del
+        manifiesto. Una promesa que nombrara el indice o una etiqueta sin activo no pasa el patron.
         """
-        import subprocess
-
-        def git(*args):
-            return subprocess.run(["git", "-C", str(RAIZ), *args],
-                                  capture_output=True, text=True)
-
-        if git("rev-parse", "--git-dir").returncode != 0:
-            self.skipTest("NO_MEDIDO: sin historial git no hay etiquetas que resolver")
-        etiqueta = "v%s" % frontera_runner.__version__
-        resuelto = git("rev-parse", "--verify", "--quiet", "refs/tags/%s^{commit}" % etiqueta)
-        self.assertEqual(resuelto.returncode, 0,
-                         "el remedio nombra %s y este repositorio no tiene esa etiqueta" % etiqueta)
+        url = inst.URL_DEL_GENERADOR.format(version=frontera_runner.__version__)
+        hallado = ACTIVO.match(url)
+        self.assertIsNotNone(hallado, "no es la forma de un activo de release: %s" % url)
+        self.assertEqual(hallado.group("repo"), "frontera-runner")
+        self.assertEqual(hallado.group("version"), frontera_runner.__version__)
+        self.assertEqual(hallado.group("paquete"), "frontera_runner")
 
     def test_el_remedio_llega_al_comentario_del_pr(self):
         """El recibo JSON no basta: el revisor lee el markdown del check."""
@@ -161,21 +155,24 @@ class TestElRemedioSeDeriva(unittest.TestCase):
 
 
 class TestElActivoResponde(unittest.TestCase):
-    """Opt-in: `FRONTERA_VERIFICAR_EXTERNO=1` baja cada rueda. Sin red, no vota."""
+    """Opt-in: `FRONTERA_VERIFICAR_EXTERNO=1` baja cada pieza. Sin red, no vota."""
 
-    def test_las_cuatro_ruedas_se_descargan(self):
+    def test_las_cinco_piezas_del_remedio_se_descargan(self):
         if os.environ.get("FRONTERA_VERIFICAR_EXTERNO") != "1":
             self.skipTest("sin FRONTERA_VERIFICAR_EXTERNO=1: un test con HTTP cambia de veredicto "
                           "fuera del arbol y enrojece en un `env -i` sin red")
-        for instrumento in inst.INSTRUMENTOS:
-            with self.subTest(instrumento=instrumento.nombre):
+        piezas = [("frontera-runner", inst.URL_DEL_GENERADOR.format(
+            version=frontera_runner.__version__))]
+        piezas += [(i.nombre, i.rueda) for i in inst.INSTRUMENTOS]
+        for nombre, url in piezas:
+            with self.subTest(pieza=nombre):
                 try:
-                    with urllib.request.urlopen(instrumento.rueda, timeout=60) as respuesta:
+                    with urllib.request.urlopen(url, timeout=60) as respuesta:
                         self.assertEqual(respuesta.status, 200)
                         self.assertGreater(int(respuesta.headers.get("Content-Length") or 0), 0)
                 except urllib.error.HTTPError as error:
                     self.fail("el remedio de %s no se descarga: HTTP %d"
-                              % (instrumento.nombre, error.code))
+                              % (nombre, error.code))
 
 
 if __name__ == "__main__":
