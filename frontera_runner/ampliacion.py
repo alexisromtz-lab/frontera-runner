@@ -33,7 +33,7 @@ import os
 import sys
 import tokenize
 
-from .ceros import EXCLUIDOS, _interprete, _podado, es_cero
+from .ceros import EXCLUIDOS, METADATOS, _interprete, _podado, es_cero
 from .cli import RC_HUECO, RC_OK
 
 FORMAS = ("SETDEFAULT", "TERNARIO_CERO", "GUARDA_CERO", "DEFAULTDICT_CERO", "CONTADOR_VACIO",
@@ -134,18 +134,22 @@ def medir(raiz, excluidos=EXCLUIDOS, muestras=3) -> dict:
     for actual, dirs, ficheros in os.walk(raiz):
         conservados = []
         for nombre in sorted(dirs):
+            if _podado(nombre, METADATOS):
+                continue
             if _podado(nombre, excluidos):
                 podados.append(os.path.relpath(os.path.join(actual, nombre), raiz))
             else:
                 conservados.append(nombre)
         dirs[:] = conservados
         for fichero in sorted(ficheros):
-            if not fichero.endswith(".py"):
-                continue
             ruta = os.path.join(actual, fichero)
             relativo = os.path.relpath(ruta, raiz)
+            if _podado(fichero, METADATOS):
+                continue
             if _podado(fichero, excluidos):
                 podados.append(relativo)
+                continue
+            if not fichero.endswith(".py"):
                 continue
             try:
                 with tokenize.open(ruta) as f:

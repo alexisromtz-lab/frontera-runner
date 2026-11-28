@@ -45,12 +45,17 @@ import tokenize
 from .cli import RC_ARIDAD, RC_HALLAZGOS, RC_HUECO, RC_OK
 from .recibo import canonico
 
+#: El plano de control del árbol —el historial contra el que el censo se resta— no es superficie:
+#: se poda y no se publica como poda. En un checkout `.git` es un directorio y en un worktree un
+#: fichero, y publicarlo hacía que el mismo árbol diera dos `podados` distintos según cómo se
+#: hubiera materializado —medido el 28-Nov-2026 sobre `platino-labs/auditoria-demo`: base 0, cabeza 1.
+METADATOS = (".git", ".hg", ".svn")
+
 #: Directorios que el censo no atraviesa, por nombre y por patrón. La lista se declara aquí y su
 #: efecto se publica en `podados`: una exclusión declarada vence al default, y una que deja de
 #: casar se ve encoger `podados` en vez de desaparecer en silencio.
-EXCLUIDOS = (".git", ".hg", ".svn", ".venv*", "venv", "node_modules", "*.egg-info", "build",
-             "dist", "__pycache__", ".mypy_cache", ".pytest_cache", ".tox", ".worktrees",
-             "site-packages")
+EXCLUIDOS = (".venv*", "venv", "node_modules", "*.egg-info", "build", "dist", "__pycache__",
+             ".mypy_cache", ".pytest_cache", ".tox", ".worktrees", "site-packages")
 
 
 def es_cero(valor) -> bool:
@@ -143,18 +148,24 @@ def censar(raiz, permitidos=frozenset(), excluidos=EXCLUIDOS) -> dict:
     for actual, dirs, ficheros in os.walk(raiz):
         conservados = []
         for nombre in sorted(dirs):
+            if _podado(nombre, METADATOS):
+                continue
             if _podado(nombre, excluidos):
                 podados.append(os.path.relpath(os.path.join(actual, nombre), raiz))
             else:
                 conservados.append(nombre)
         dirs[:] = conservados
         for fichero in sorted(ficheros):
-            if not fichero.endswith(".py"):
-                continue
             ruta = os.path.join(actual, fichero)
             relativo = os.path.relpath(ruta, raiz)
+            if _podado(fichero, METADATOS):
+                continue
+            # La poda declarada se coteja antes que la extensión: `--excluir` nombra lo que sea, y
+            # una exclusión que sólo se publicaba para `.py` encogía `podados` en silencio.
             if _podado(fichero, excluidos):
                 podados.append(relativo)
+                continue
+            if not fichero.endswith(".py"):
                 continue
             try:
                 # `tokenize.open` decodifica como decodifica el importador: lee la declaración de

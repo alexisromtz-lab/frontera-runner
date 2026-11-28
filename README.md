@@ -333,28 +333,28 @@ It has no dependencies and no assumption about where it is imported from: instal
 3.11 environment it runs from `/` under `env -i`, and the census of a foreign tree reproduces byte
 for byte the digest produced from inside this repository.
 
-<!-- INDICE: frontera-runner · publicado 0.2.9 · medido 2026-11-28 · https://pypi.org/pypi/frontera-runner/json -->
+<!-- INDICE: frontera-runner · publicado 0.2.10 · medido 2026-11-28 · https://pypi.org/pypi/frontera-runner/json -->
 
-The index carries `0.2.9`, the tree this tag names: the tag push published it itself, over OIDC,
+The index carries `0.2.10`, the tree this tag names: the tag push published it itself, over OIDC,
 with no token stored anywhere. The comment above is not decoration: it is the dated measurement a
 test reads, and no command in this file may resolve through the index while the index serves
 something older than the manifest.
 
 ```bash
 # the index, pinned: no clone, no URL, no token
-uvx --from frontera-runner==0.2.9 ceros-implicitos .   # RC 1 · 3 zeros on ts-py-anchor-guard@b2897fe, cold, under `env -i`
+uvx --from frontera-runner==0.2.10 ceros-implicitos .   # RC 1 · 3 zeros on ts-py-anchor-guard@b2897fe, cold, under `env -i`
 # the wheel attached to the release, built from a clean export of the tag
-uvx --from https://github.com/alexisromtz-lab/frontera-runner/releases/download/v0.2.9/frontera_runner-0.2.9-py3-none-any.whl \
+uvx --from https://github.com/alexisromtz-lab/frontera-runner/releases/download/v0.2.10/frontera_runner-0.2.10-py3-none-any.whl \
     ceros-implicitos .     # RC 1 · 3 zeros on ts-py-anchor-guard@b2897fe, cold, under `env -i`
 # or the tag itself
-uvx --from git+https://github.com/alexisromtz-lab/frontera-runner@v0.2.9 ceros-implicitos .
+uvx --from git+https://github.com/alexisromtz-lab/frontera-runner@v0.2.10 ceros-implicitos .
 ```
 
 All three lines need [`uv`](https://docs.astral.sh/uv/getting-started/installation/), and that is
 the only prerequisite. Measured on 2026-11-28 on a stock macOS host with `env -i`, an empty `HOME`
 and a cold cache: `uvx` resolves through the index and runs the census in **7.1 s**, RC `1`;
 without `uv` the same line answers `uvx: No such file or directory`, RC `127`. `pip install
-frontera-runner==0.2.9` works the same way, but it needs an interpreter the index accepts: the
+frontera-runner==0.2.10` works the same way, but it needs an interpreter the index accepts: the
 `python3` that ships with macOS is `3.9.6` and the manifest asks for `>=3.11`, so there the
 resolution is refused by name instead of failing later on a missing `tomllib`. The three paths carry
 the same code — the index wheel and the release wheel differ in their ZIP metadata, not in a single
@@ -372,8 +372,8 @@ The pin is a version for the same reason the workflow pins a tag: a census is ev
 tree that was measured, and nothing else. A tag publishes itself to the index on push
 ([`publicar.yml`](.github/workflows/publicar.yml), OIDC, no stored token) and refuses to publish
 when the tag and the manifest disagree: the run is red and says what it is missing, and the index
-never ends up carrying a version whose tree is not the one tagged. In this file `0.2.9` is the tree
-that the tag `v0.2.9` and the workflow default below also name.
+never ends up carrying a version whose tree is not the one tagged. In this file `0.2.10` is the tree
+that the tag `v0.2.10` and the workflow default below also name.
 
 A tag that was cut before the publisher existed can still be published, because a tag cannot be
 pushed twice and the index is where a stranger looks first: the workflow can be dispatched with the
@@ -392,7 +392,7 @@ worktree, the invocation — is published as a reusable workflow. Adoption is on
 on: [pull_request]
 jobs:
   ceros:
-    uses: alexisromtz-lab/frontera-runner/.github/workflows/reusable-ceros.yml@v0.2.9
+    uses: alexisromtz-lab/frontera-runner/.github/workflows/reusable-ceros.yml@v0.2.10
     with:
       excluir: "bench,tests"      # optional: declared scope, not a waiver
 ```
@@ -408,7 +408,7 @@ jobs:
     steps:
       - uses: actions/checkout@v4
         with: { fetch-depth: 0 }
-      - run: python -m pip install --quiet "git+https://github.com/alexisromtz-lab/frontera-runner@v0.2.9"
+      - run: python -m pip install --quiet "git+https://github.com/alexisromtz-lab/frontera-runner@v0.2.10"
       - run: git worktree add --detach /tmp/base "${{ github.event.pull_request.base.sha }}"
       - run: ceros-implicitos --base /tmp/base .
 ```
@@ -918,7 +918,7 @@ the audit's own checkout, the ratchet's own checkout) saved 0–8 %.
 
 ## Tests
 
-Standard library only, 149 tests, four fake instruments written to a temporary
+Standard library only, 151 tests, four fake instruments written to a temporary
 `--raiz` so the subprocess boundary is exercised rather than mocked:
 
 ```

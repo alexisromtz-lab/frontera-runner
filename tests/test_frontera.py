@@ -1447,6 +1447,27 @@ class CensoDeCerosImplicitos(unittest.TestCase):
             self.assertEqual(censo["archivos"], 1)
             self.assertEqual(censo["podados"], [".venv"])
 
+    def test_el_marcador_de_control_no_se_publica_como_poda_ni_siendo_fichero_ni_directorio(self):
+        """`git worktree` escribe `.git` como fichero; `actions/checkout` lo escribe como directorio.
+
+        Medido el 28-Nov-2026 sobre `platino-labs/auditoria-demo`: la base materializada como
+        worktree publicaba `podados 0` y la cabeza como checkout `podados 1` sobre el mismo árbol,
+        y la resta de las dos columnas atribuía al código una diferencia del entorno. El historial
+        no es superficie: se poda y no se publica.
+        """
+        with tempfile.TemporaryDirectory() as caja:
+            como_fichero = os.path.join(caja, "worktree")
+            como_directorio = os.path.join(caja, "checkout")
+            os.makedirs(os.path.join(como_directorio, ".git", "objects"))
+            os.makedirs(como_fichero)
+            with open(os.path.join(como_fichero, ".git"), "w", encoding="utf-8") as f:
+                f.write("gitdir: /otro/.git/worktrees/arbol\n")
+            for lado in (como_fichero, como_directorio):
+                with open(os.path.join(lado, "lector.py"), "w", encoding="utf-8") as f:
+                    f.write("a = r.get('nuevos', 0)\n")
+            self.assertEqual(ceros.censar(como_fichero)["podados"], [])
+            self.assertEqual(ceros.censar(como_directorio)["podados"], [])
+
     def test_el_censo_lleva_el_interprete_que_decidio_que_parsea(self):
         """Same tree, same tool, different runtime: without the observer the two are one object."""
         with tempfile.TemporaryDirectory() as caja:
