@@ -147,6 +147,10 @@ def violaciones_de_indice(texto):
 
 def violaciones_de_version(texto, version, ejecutables):
     """Lo que el README cita es lo que el manifiesto declara, y el wheel es el nombre PEP 427."""
+    # Limite conocido (medido 2026-11-28, dos veces en el mismo dia): esta regla no distingue un
+    # pin de una evidencia. Una frase que nombra una release pasada (`v0.2.4` fue la que respondio
+    # 404) es historia y se escribe sin el prefijo `v`; aflojar el lector para que pase el acto que
+    # lo necesita es como una compuerta deja de medir.
     problemas = []
     for hallado in ETIQUETA.finditer(texto):
         if hallado.group("version") != version:

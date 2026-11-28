@@ -474,7 +474,7 @@ When the instrument does not publish the partition, those keys are `NO_MEDIDO` â
 
 A census that returned the same number for every tree would be a constant, not a measurement. So the
 first thing measured once the census ran cold was whether it discriminates. Four shallow clones,
-none of them ours, `ceros-implicitos` from the `v0.2.4` release asset, 2026-11-28:
+none of them ours, `ceros-implicitos` from the `0.2.4` release asset, 2026-11-28:
 
 | tree | `.py` files | findings | per 100 files |
 |---|---|---|---|
