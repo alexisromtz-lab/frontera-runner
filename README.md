@@ -349,6 +349,20 @@ uvx --from https://github.com/alexisromtz-lab/frontera-runner/releases/download/
 uvx --from git+https://github.com/alexisromtz-lab/frontera-runner@v0.2.4 ceros-implicitos .
 ```
 
+Both lines need [`uv`](https://docs.astral.sh/uv/getting-started/installation/), and that is the
+only prerequisite. Measured on 2026-11-28 on a stock macOS host with `env -i`, an empty `HOME` and a
+cold cache: `uvx` resolves and runs the census in **7.2 s**, RC `1`. Without `uv` the same line
+answers `uvx: No such file or directory`, RC `127`; the `python3` that ships with macOS is `3.9.6`
+and cannot import the package at all (no `tomllib`), so `pip install` is not the fallback it looks
+like. The wheel and the tag carry the same code: installed from either, the receipt declares the
+same `huella`.
+
+The release asset is not uploaded by hand: [`publicar.yml`](.github/workflows/publicar.yml) builds
+it from the tag and attaches it to the tag's Release in the same act that cuts the tag, and can be
+dispatched for a tag that was cut before this existed. That is why the first line above is the
+first line: on 2026-11-28 `v0.2.4` had a tag and no Release, the asset answered `404`, and the
+command the README opens with did not run.
+
 The pin is a version for the same reason the workflow pins a tag: a census is evidence about the
 tree that was measured, and nothing else. A tag publishes itself to the index on push
 ([`publicar.yml`](.github/workflows/publicar.yml), OIDC, no stored token) and refuses to publish
