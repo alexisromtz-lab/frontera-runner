@@ -470,10 +470,10 @@ paths_fuera_de_head=1 · blobs_fuera_de_head=1 · refs=2 · refs_vivas_30d=2 · 
 
 When the instrument does not publish the partition, those keys are `NO_MEDIDO` — never `0`.
 
-### Four trees nobody here owns: the count is not a constant
+### Five trees nobody here owns: the count is not a constant
 
 A census that returned the same number for every tree would be a constant, not a measurement. So the
-first thing measured once the census ran cold was whether it discriminates. Four shallow clones,
+first thing measured once the census ran cold was whether it discriminates. Five shallow clones,
 none of them ours, `ceros-implicitos` from the `v0.2.4` release asset, 2026-11-28:
 
 | tree | `.py` files | findings | per 100 files |
@@ -482,6 +482,7 @@ none of them ours, `ceros-implicitos` from the `v0.2.4` release asset, 2026-11-2
 | `huggingface/smolagents@474bb33` | 72 | 3 | 4.2 |
 | `psf/requests@3c7baaa` | 37 | 2 | 5.4 |
 | `python-attrs/attrs@af29c2a` | 58 | **0** | 0.0 |
+| `django/django@c896b3e` (`django/` + `tests/`) | 2921 | 21 | 0.72 |
 
 The zero is the row that matters. It is not a miss: `attrs` has no `.get(…, 0)` and no `… or 0` in
 its `src`. The three that fire do so on statements that do hide a zero, checked by reading them:
@@ -492,6 +493,42 @@ file" — a real ambiguity in the original, found by the census and not by its t
 This is also the honest size of the claim. Three or four loci per hundred files is a reading of
 where a tree writes a zero it did not measure, not a bug count: the census names the line and the
 expression, and says `NO_MEDIDO` about the cardinality it cannot see.
+
+Fifty times as many files do not carry fifty times the findings: the density falls by an order of
+magnitude, to less than one locus per hundred files. File count and review intensity move together
+in these five subjects and this measurement does not separate them, so the honest reading is that
+the density is not a constant — not that django is cleaner *because* it is large.
+
+### What it costs, and what it does with a file it cannot read
+
+Same artifact, `ceros-implicitos <tree> --json`, CPU read from `time -p`, 2026-11-28:
+
+| tree | files | cpu | wall |
+|---|---|---|---|
+| `psf/requests` | 37 | 0.20 s | 0.87 s |
+| `python-attrs/attrs` | 58 | 0.26 s | 1.30 s |
+| `huggingface/smolagents` | 72 | 0.39 s | 0.51 s |
+| `pallets/click` | 91 | 0.40 s | 0.80 s |
+| `django/django` | 2921 | 5.55 s and 6.32 s | 9.61 s and 24.62 s |
+
+Two runs on django cost the same CPU and wildly different wall time — 9.6 s against 24.6 s on a
+machine that was running other work. Wall is what the host is doing; CPU is what the census costs.
+Those two runs produced byte-identical JSON, and so did the `uvx` invocation, so the output is a
+function of the tree and not of how it was started.
+
+Cost is linear in files: `cpu ≈ 0.19 s + 2.0 ms × files` predicts django's 5.94 s and misses the
+smallest subject by 60 ms. Ten thousand files is about 20 s of CPU.
+
+`django` also answers the last obvious question. `archivos` counts the files that were parsed; the
+files that could not be parsed are named, with their reason, instead of vanishing into the total:
+
+```
+"archivos": 2921,
+"ilegibles": [{"archivo": "tests/test_runner_apps/tagged/tests_syntax_error.py", "error": "SINTAXIS"}]
+```
+
+That is django's own deliberately broken test fixture. A census that silently dropped it would be
+publishing a denominator it did not measure.
 
 ## Measured, on four hand-built subjects
 
