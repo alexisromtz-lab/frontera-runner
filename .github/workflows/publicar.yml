@@ -11,11 +11,15 @@ on:
   push:
     tags: ["v*"]
   # Un tag ya cortado no se puede volver a empujar, y el README cita el activo de su Release.
-  # Esta puerta construye el activo de un tag existente sin mover el tag.
+  # Medido el 28-Nov-2026: `frontera-runner` servia 0.2.0 en el indice mientras el arbol iba por
+  # 0.2.8, porque `publicar` solo corria en `push` de tag — un tag cortado antes de que existiera
+  # el publicador quedaba fuera del indice para siempre, que es exactamente el hueco que la
+  # cabecera de este archivo nombra. Desde entonces un despacho manual publica **el tag que
+  # nombre**, y la compuerta de abajo impide que eso republique una version ya servida.
   workflow_dispatch:
     inputs:
       tag:
-        description: "Tag existente cuyo activo falta (por ejemplo v0.2.4)"
+        description: "Tag existente cuya version falta en el indice (por ejemplo v0.2.8)"
         required: true
 
 permissions:
@@ -24,14 +28,13 @@ permissions:
 
 jobs:
   publicar:
-    # Solo en push: un despacho manual publica el activo del tag, no una version en el indice.
-    if: github.event_name == 'push'
     runs-on: ubuntu-latest
     environment: pypi
     steps:
       - uses: actions/checkout@v4
         with:
           fetch-depth: 0
+          ref: ${{ inputs.tag || github.ref }}
       - uses: actions/setup-python@v5
         with:
           python-version: "3.12"
@@ -44,6 +47,32 @@ jobs:
           init=$(python -c "import pathlib,re;print(re.search(r'__version__\s*=\s*\"([^\"]+)\"',pathlib.Path('frontera_runner/__init__.py').read_text()).group(1))")
           test "$tag" = "$pyproject" && test "$tag" = "$init" || {
             echo "tag=$tag pyproject=$pyproject init=$init"; exit 1; }
+      # Un despacho manual nombra un tag que puede estar ya publicado. Republicar no es un acto
+      # idempotente en un indice, y "no respondio" tampoco es "no esta": los dos casos paran la
+      # corrida con su nombre en vez de subir a ciegas.
+      - name: el indice no sirve ya esta version, y la respuesta se leyo
+        run: |
+          ver=$(python -c "import tomllib,pathlib;print(tomllib.loads(pathlib.Path('pyproject.toml').read_text())['project']['version'])")
+          python - "$ver" <<'PY'
+          import json, sys, urllib.error, urllib.request
+          version = sys.argv[1]
+          try:
+              servida = json.loads(urllib.request.urlopen(
+                  "https://pypi.org/pypi/frontera-runner/json", timeout=20).read())["info"]["version"]
+          except urllib.error.HTTPError as exc:
+              if exc.code == 404:
+                  print("el proyecto no existe en el indice: %s es la primera version" % version)
+                  raise SystemExit(0)
+              print("NO_MEDIDO: el indice respondio %s: no se publica a ciegas" % exc.code)
+              raise SystemExit(2)
+          except Exception as exc:
+              print("NO_MEDIDO: el indice no respondio (%s): no se publica a ciegas" % exc)
+              raise SystemExit(2)
+          if servida == version:
+              print("YA_SERVIDA: el indice sirve %s: no hay nada que publicar" % servida)
+              raise SystemExit(2)
+          print("el indice sirve %s y el tag nombra %s" % (servida, version))
+          PY
       - name: build
         run: |
           python -m pip install --quiet build

@@ -370,6 +370,14 @@ when the tag and the manifest disagree: the run is red and says what it is missi
 never ends up carrying a version whose tree is not the one tagged. In this file `0.2.8` is the tree
 that the tag `v0.2.8` and the workflow default below also name.
 
+A tag that was cut before the publisher existed can still be published, because a tag cannot be
+pushed twice and the index is where a stranger looks first: the workflow can be dispatched with the
+tag as input. Measured on 2026-11-28, the index served `0.2.0` while this tree was at `0.2.8` —
+eight releases that only ever existed as Release assets — so the dispatch is the way back, not a
+convenience. The same step refuses two cases by name instead of publishing through them: a version
+the index already serves (`YA_SERVIDA`) and an index that does not answer (`NO_MEDIDO`). Neither a
+republish nor a blind upload is something a version number can absorb.
+
 The whole act — checkout with full history, the interpreter, the install, the base tree as a
 worktree, the invocation — is published as a reusable workflow. Adoption is one reference:
 
