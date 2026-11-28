@@ -402,7 +402,7 @@ def version_de(repo: str, paquete: str = "") -> str | None:
         try:
             with open(os.path.join(repo, candidato), encoding="utf-8") as f:
                 match = re.search(r'^__version__\s*=\s*["\']([^"\']+)["\']', f.read(), re.MULTILINE)
-        except OSError:
+        except (OSError, UnicodeDecodeError):
             continue
         if match:
             return match.group(1)

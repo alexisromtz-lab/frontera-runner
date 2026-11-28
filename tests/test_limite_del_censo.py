@@ -26,8 +26,10 @@ import unittest
 RAIZ = pathlib.Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(RAIZ))
 
+from frontera_runner.ampliacion import medir  # noqa: E402
+from frontera_runner.ampliacion import salida as salida_ampliacion  # noqa: E402
 from frontera_runner.ceros import censar, salida  # noqa: E402
-from frontera_runner.cli import RC_OK  # noqa: E402
+from frontera_runner.cli import RC_HUECO, RC_OK  # noqa: E402
 
 #: forma -> (fuente, forma que el censo publica, o None si no la ve). Una forma por archivo, una
 #: sola aparicion por archivo: asi el veredicto es del molde y no del vecindario.
@@ -58,11 +60,16 @@ EXCLUIDA_POR_CONTRATO = "11_falso_no_es_cero"
 
 
 def _censo_de_los_moldes() -> dict:
+    return _censo_y_medida_de_los_moldes()[0]
+
+
+def _censo_y_medida_de_los_moldes() -> tuple:
+    """El censo y el recuento de lo que el censo no mira, sobre los mismos once archivos."""
     with tempfile.TemporaryDirectory() as carpetas:
         raiz = pathlib.Path(carpetas)
         for nombre, (fuente, _) in MOLDES.items():
             (raiz / (nombre + ".py")).write_text(fuente, encoding="utf-8")
-        return censar(str(raiz))
+        return censar(str(raiz)), medir(str(raiz))
 
 
 class ElLimiteDelCensoTest(unittest.TestCase):
@@ -106,6 +113,49 @@ class ElLimiteDelCensoTest(unittest.TestCase):
         self.assertEqual(censo["archivos"], len(mudas))
         self.assertEqual(censo["hallazgos"], [])
         self.assertEqual(salida(censo)[0], RC_OK, "el arbol mudo tiene que salir limpio: es el modo de fallo")
+
+
+class ElDenominadorDelLimiteTest(unittest.TestCase):
+    """Cuanto queda fuera del alcance, contado sobre el mismo dominio que el censo recorre.
+
+    El README publica que seis formas quedan fuera por alcance. Un alcance sin denominador se lee
+    como un cero, y por eso hay un recuento: estos asertos lo atan a las once formas de este archivo
+    para que el numero del README no pueda crecer sin que alguien lo escriba.
+    """
+
+    def test_las_seis_formas_mudas_cuentan_una_vez_cada_una_y_no_son_hallazgos(self):
+        censo, medida = _censo_y_medida_de_los_moldes()
+        mudas = [n for n, (_, forma) in MOLDES.items() if not forma and n != EXCLUIDA_POR_CONTRATO]
+        self.assertEqual(len(mudas), 6, "la tabla declara seis formas fuera de alcance")
+        self.assertEqual({k: v for k, v in medida["por_forma"].items() if v},
+                         {"SETDEFAULT": 1, "TERNARIO_CERO": 1, "GUARDA_CERO": 1,
+                          "DEFAULTDICT_CERO": 1, "CONTADOR_VACIO": 1, "CERO_POR_NOMBRE": 1})
+        self.assertEqual(medida["sitios_mudos"], 6)
+        self.assertEqual(len(censo["hallazgos"]), 4,
+                         "las seis formas mudas no pueden colarse como hallazgos del censo")
+
+    def test_lo_que_el_censo_si_ve_se_cuenta_como_visto_y_no_como_mudo(self):
+        """Las dos cuentas no se solapan: un `get(k, 0)` es un hallazgo, no un sitio fuera de alcance."""
+        censo, medida = _censo_y_medida_de_los_moldes()
+        self.assertEqual({k: v for k, v in medida["vistas"].items() if v}, {"GET": 1, "OR": 3})
+        self.assertEqual(medida["sitios_vistos"], len(censo["hallazgos"]))
+
+    def test_el_denominador_recorre_el_mismo_dominio_que_el_censo(self):
+        """Si las podas divergen, los dos numeros no se pueden restar y el cociente es falso."""
+        censo, medida = _censo_y_medida_de_los_moldes()
+        self.assertEqual(medida["archivos"], censo["archivos"])
+        self.assertEqual(medida["archivos"], len(MOLDES))
+        self.assertEqual(medida["ilegibles"], len(censo["ilegibles"]))
+
+    def test_un_arbol_sin_archivos_legibles_no_mide_cero_sitios(self):
+        with tempfile.TemporaryDirectory() as carpetas:
+            raiz = pathlib.Path(carpetas)
+            (raiz / "roto.py").write_text("def f(:\n", encoding="utf-8")
+            medida = medir(str(raiz))
+        self.assertEqual(medida["archivos"], 0)
+        self.assertEqual(medida["sitios_mudos"], 0)
+        self.assertEqual(salida_ampliacion(medida)[0], RC_HUECO,
+                         "sin superficie, `0 sitios fuera de alcance` es un hueco, no una medida")
 
 
 if __name__ == "__main__":

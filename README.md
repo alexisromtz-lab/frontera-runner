@@ -343,10 +343,10 @@ something older than the manifest.
 
 ```bash
 # the wheel attached to the release, built from a clean export of the tag
-uvx --from https://github.com/alexisromtz-lab/frontera-runner/releases/download/v0.2.7/frontera_runner-0.2.7-py3-none-any.whl \
+uvx --from https://github.com/alexisromtz-lab/frontera-runner/releases/download/v0.2.8/frontera_runner-0.2.8-py3-none-any.whl \
     ceros-implicitos .     # RC 1 · 3 zeros on ts-py-anchor-guard@b2897fe, cold, under `env -i`
 # or the tag itself
-uvx --from git+https://github.com/alexisromtz-lab/frontera-runner@v0.2.7 ceros-implicitos .
+uvx --from git+https://github.com/alexisromtz-lab/frontera-runner@v0.2.8 ceros-implicitos .
 ```
 
 Both lines need [`uv`](https://docs.astral.sh/uv/getting-started/installation/), and that is the
@@ -367,8 +367,8 @@ The pin is a version for the same reason the workflow pins a tag: a census is ev
 tree that was measured, and nothing else. A tag publishes itself to the index on push
 ([`publicar.yml`](.github/workflows/publicar.yml), OIDC, no stored token) and refuses to publish
 when the tag and the manifest disagree: the run is red and says what it is missing, and the index
-never ends up carrying a version whose tree is not the one tagged. In this file `0.2.7` is the tree
-that the tag `v0.2.7` and the workflow default below also name.
+never ends up carrying a version whose tree is not the one tagged. In this file `0.2.8` is the tree
+that the tag `v0.2.8` and the workflow default below also name.
 
 The whole act — checkout with full history, the interpreter, the install, the base tree as a
 worktree, the invocation — is published as a reusable workflow. Adoption is one reference:
@@ -378,7 +378,7 @@ worktree, the invocation — is published as a reusable workflow. Adoption is on
 on: [pull_request]
 jobs:
   ceros:
-    uses: alexisromtz-lab/frontera-runner/.github/workflows/reusable-ceros.yml@v0.2.7
+    uses: alexisromtz-lab/frontera-runner/.github/workflows/reusable-ceros.yml@v0.2.8
     with:
       excluir: "bench,tests"      # optional: declared scope, not a waiver
 ```
@@ -394,7 +394,7 @@ jobs:
     steps:
       - uses: actions/checkout@v4
         with: { fetch-depth: 0 }
-      - run: python -m pip install --quiet "git+https://github.com/alexisromtz-lab/frontera-runner@v0.2.7"
+      - run: python -m pip install --quiet "git+https://github.com/alexisromtz-lab/frontera-runner@v0.2.8"
       - run: git worktree add --detach /tmp/base "${{ github.event.pull_request.base.sha }}"
       - run: ceros-implicitos --base /tmp/base .
 ```
@@ -530,6 +530,17 @@ files that could not be parsed are named, with their reason, instead of vanishin
 That is django's own deliberately broken test fixture. A census that silently dropped it would be
 publishing a denominator it did not measure.
 
+One of those reasons was missing until `0.2.8`, and a tree nobody here owns found it. `pylint` ships
+`tests/functional/i/implicit/implicit_str_concat_latin1.py`, whose first line declares
+`# coding: latin_1`. The census opened every file as UTF-8, so that file raised `UnicodeDecodeError`
+*inside* the walk and the whole run died with a traceback and the interpreter's exit code `1` — the
+code this repository reserves for "found something", delivered by a crash on a file the census had
+not even read. That is a failure of the calculation dressed as a result. From `0.2.8` the census
+reads a source the way the importer reads it — `tokenize.open`, honour the cookie, then decode — so
+the latin-1 file is censused rather than skipped, and a file that genuinely cannot be decoded is
+named `CODIFICACION` in `ilegibles` and pins the run at `2` like every other hole. The two cases
+stay apart on purpose: a bad cookie is `SINTAXIS`, an undecodable body is `CODIFICACION`.
+
 A file that cannot be parsed pins the run at `2` until it leaves the declared scope, because a hole
 is not a clean sheet. `--excluir` is how a tree declares that scope, and it names files as well as
 directories: `--excluir tests_syntax_error.py` leaves out the one fixture and keeps the other 2921
@@ -575,7 +586,7 @@ whose only evidence was a truncated stack of `SyntaxError` lines. That loss was 
 [`fiber-ast-lint#7`](https://github.com/alexisromtz-lab/fiber-ast-lint/issues/7) — filed against the
 instrument — now carries the correction rather than the accusation.
 
-From `0.2.6` —and `0.2.7` keeps— the boundary reads the payload anyway: the row stays `APLICABLE`, `razon` starts with
+From `0.2.6` —and `0.2.8` keeps— the boundary reads the payload anyway: the row stays `APLICABLE`, `razon` starts with
 `CENSO_PARCIAL`, the denominator gains `sin_certificar`, and the markdown names the files that could
 not be parsed. A partial census never comes out green — `0` still means the census closed — but its
 numbers survive their hole, which is what `ceros-implicitos` already did with django's broken
@@ -632,7 +643,7 @@ The table above was measured with a wheel built from the tree, not with the publ
 worth saying which half of it reproduces. The **file** does not: `uv build` on the same tree gives
 `sha256:bf2c673f…` and the Release asset is `sha256:da2edec6…`, because a wheel carries the build's
 timestamps. The **receipts** do: the ten trees above, censused again with
-`--from …/releases/download/v0.2.7/frontera_runner-0.2.7-py3-none-any.whl` under `env -i`, produce
+`--from …/releases/download/v0.2.8/frontera_runner-0.2.8-py3-none-any.whl` under `env -i`, produce
 ten files that are `cmp`-identical to the ten the local wheel produced — seals included, so this is
 not a table that only reproduces on the machine that wrote it.
 
@@ -738,6 +749,79 @@ So the boundary stays where it is, and now it says why: the wall is low, and mos
 it is not what the tool is for. This is the measurement that would have changed the decision, and it
 says no.
 
+### The same wall, twenty trees, every count carrying a path
+
+Five trees, and a per-row `isinstance` classifier written for the occasion. Same day, wider: twenty
+trees a Python team actually installs (`pylint`, `black`, `tqdm`, `requests`, `scrapy`, `celery`,
+`httpx`, `flask`, `attrs`, `paramiko`, `aiohttp`, `starlette`, `sqlalchemy`, `pydantic`,
+`hypothesis`, `pytest`, `poetry`, `fastapi`, `tox`, `click`), counted by
+`python -m frontera_runner.ampliacion <tree> --muestras 3` under CPython 3.14.0. None of the twenty
+is ours. `ampliacion` walks the same domain as the census, with the same exclusions, and publishes
+three `archivo:línea` samples per shape, because a count with no path is a number nobody can check:
+
+| | twenty trees |
+|---|---|
+| files censused | **11 223** |
+| files pruned by the contract | 30 |
+| files that could not be read | 51, all `SINTAXIS` (deliberately broken fixtures) |
+| findings the census does see | **186** — 79 `get(k, 0)`, 107 `x or 0` |
+
+| shape the census does not look at | sites | trees |
+|---|---|---|
+| `0 if c else x`, `x if c else 0` | **276** | 17 of 20 |
+| `Counter()` | 43 | 8 of 20 |
+| `defaultdict(int)` | 19 | 8 of 20 |
+| `if k not in d: d[k] = 0` | 13 | 9 of 20 |
+| `d.setdefault(k, 0)` | 3 | 2 of 20 |
+| `d.get(k, CERO)` with `CERO = 0` in the same file | **0** | 0 of 20 |
+| | **354** | |
+
+The census sees 186 of the 540 zero-sites these twenty trees contain — 34.4 %. The last row is the
+one that pays for the others: across 11 223 files there is not one `get` whose default is a name
+bound to a zero in the same file, which is the shape a text-level rule would chase and a naive
+matcher would burn on. The five-tree count said `0` too; the zero now stands over 11 223 files and
+twenty independent codebases instead of five.
+
+### 354 is an upper bound, and the reading says why
+
+A ternary with a zero on one side is not automatically a zero standing in for a measurement. Reading
+all 276 by what sits on the *other* side:
+
+| other side | sites | share | one example |
+|---|---|---|---|
+| `None` | 88 | 31.9 % | `tox` `tests/test_provision.py:711` · `0 if 'install' in request.run_id else None` |
+| `1` | 60 | 21.7 % | `pylint` `pylint/graph.py:330` · `1 if isinstance(node, str) else 0` |
+| a call | 36 | 13.0 % | `pylint` `tests/functional/u/use/use_implicit_booleaness_not_len.py:89` · `len(l) if l else 0` |
+| a name | 26 | 9.4 % | `pylint` `tests/functional/ext/consider_refactoring_into_while_condition/…py38.py:11` · `a if a == 10 else 0` |
+| another number | 22 | 8.0 % | `celery` `t/integration/test_group_chains.py:76` · `2 if level == failed_level else 0` |
+| an arithmetic expression | 18 | 6.5 % | `pylint` `pylint/lint/report_functions.py:61` · `0 if total == 0 else float(mod_total * 100) / total` |
+| an attribute | 11 | 4.0 % | `celery` `celery/beat.py:934` · `conf.broker_connection_max_retries if conf[retry_setting] else 0` |
+| a signed number | 6 | 2.2 % | `hypothesis` `tests/cover/test_datetimes.py:499` · `0 if value.fold else -1` |
+| a subscript | 5 | 1.8 % | `hypothesis` `tests/conjecture/test_shrinker.py:637` · `node1.constraints['shrink_towards'] if node1.type == 'integer' else 0` |
+| anything else | 4 | 1.4 % | `sqlalchemy` `test/orm/test_merge.py:1487` · `0 if load.noload else 1 if merge_persistent.merge_persistent else 2` |
+
+Half the mass — 148 of 276, **53.6 %** — is not this pathology at all: `0 if c else None` is a
+sentinel pair, and `1 if c else 0` is a boolean written as an integer. Of the remaining 128, the
+largest group is a real value with a declared zero fallback (`len(l) if l else 0`), which a reader
+would call correct code more often than not. So **354 is an upper bound on the wall, not a count of
+defects**, and widening the census to the ternaries would add three or four sites per finding while
+making every one of them arguable.
+
+Two trees make the point better than the aggregate. `tox` looks clean by the census — 1 finding over
+274 files — and holds 97 sites in the shapes it cannot see: the tree that reads cleanest is the
+densest behind the wall. `fastapi` is 1 233 files with 0 findings and 10 muted sites, `attrs` is
+0 and 0, `starlette` is 0 and 1: three of twenty trees have nothing for the census to say.
+
+Line-grep would have gotten all of this wrong. `tox` counted 95 zero-ternaries and `grep 'else 0'`
+found 4, because the ternaries span lines and half of them read `0 if … else …` with the zero in
+front. Every number above comes from `ast`, and the samples are printed by the same walk that
+counts them, so the count and its evidence cannot drift apart.
+
+The decision is still **not taken**. What changed is what a decision would cost: to move the census
+from 34 % to 100 % of the zero-sites in these twenty trees it would have to publish 354 candidates,
+at least half of which are not this defect, and lose the property that a finding is a defect by
+construction.
+
 ## Measured, on four hand-built subjects
 
 Every number below comes from running the four real instruments from their own checkouts
@@ -777,7 +861,7 @@ the audit's own checkout, the ratchet's own checkout) saved 0–8 %.
 
 ## Tests
 
-Standard library only, 124 tests, four fake instruments written to a temporary
+Standard library only, 130 tests, four fake instruments written to a temporary
 `--raiz` so the subprocess boundary is exercised rather than mocked:
 
 ```
