@@ -147,6 +147,24 @@ class ElDenominadorDelLimiteTest(unittest.TestCase):
         self.assertEqual(medida["archivos"], len(MOLDES))
         self.assertEqual(medida["ilegibles"], len(censo["ilegibles"]))
 
+    def test_el_marcador_de_control_no_mueve_el_denominador_segun_como_se_materialice(self):
+        """El denominador de `ampliacion` no puede depender de cómo se materializó el árbol."""
+        with tempfile.TemporaryDirectory() as carpetas:
+            raiz = pathlib.Path(carpetas)
+            como_fichero = raiz / "worktree"
+            como_directorio = raiz / "checkout"
+            (como_directorio / ".git" / "objects").mkdir(parents=True)
+            como_fichero.mkdir()
+            (como_fichero / ".git").write_text("gitdir: /otro/.git/worktrees/arbol\n",
+                                               encoding="utf-8")
+            for lado in (como_fichero, como_directorio):
+                (lado / "lector.py").write_text("a = r.get('nuevos', 0)\n", encoding="utf-8")
+            en_worktree = medir(str(como_fichero))
+            en_checkout = medir(str(como_directorio))
+        self.assertEqual(en_worktree["podados"], 0)
+        self.assertEqual(en_checkout["podados"], 0)
+        self.assertEqual(en_worktree["archivos"], en_checkout["archivos"])
+
     def test_un_arbol_sin_archivos_legibles_no_mide_cero_sitios(self):
         with tempfile.TemporaryDirectory() as carpetas:
             raiz = pathlib.Path(carpetas)
