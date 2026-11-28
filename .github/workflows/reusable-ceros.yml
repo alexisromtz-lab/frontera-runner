@@ -8,9 +8,10 @@
 #         excluir: "bench,tests"          # opcional: scope declarado
 #         permitir: |                     # opcional: una expresión exacta por línea
 #           a.llamadas.get(k, 0)
+#         base: <sha>                     # opcional: solo en workflow_dispatch, que no trae base
 #
-# Resta contra el arbol de la base del PR, así que los ceros que ya existian no se declaran: se
-# restan solos. RC 1 si el cambio anade uno, RC 0 si no, RC 2 si algun lado no se pudo leer.
+# Resta contra el arbol de la base del evento, así que los ceros que ya existian no se declaran:
+# se restan solos. RC 1 si el cambio anade uno, RC 0 si no, RC 2 si algun lado no se pudo leer.
 name: ceros reutilizable
 
 on:
@@ -28,6 +29,11 @@ on:
         default: ""
       permitir:
         description: "expresiones exactas declaradas, una por linea; admite comas dentro de la linea"
+        type: string
+        required: false
+        default: ""
+      base:
+        description: "sha de la base; solo hace falta en workflow_dispatch, que no la trae"
         type: string
         required: false
         default: ""
@@ -55,8 +61,17 @@ jobs:
           python-version: ${{ inputs.python }}
       - name: install the gate
         run: pip install --quiet "git+https://github.com/alexisromtz-lab/frontera-runner@${{ inputs.version }}"
+      # La base sale del evento: `pull_request` la trae en `base.sha`, `push` en `before`, y
+      # `workflow_dispatch` no la trae — ahi la declara el llamador con `with: base: <sha>`.
       - name: the base tree, as its own witness
-        run: git worktree add --detach /tmp/base "${{ github.event.pull_request.base.sha }}"
+        env:
+          BASE: ${{ inputs.base || github.event.pull_request.base.sha || github.event.before }}
+        run: |
+          if [ -z "$BASE" ]; then
+            echo "sin base: este flujo necesita pull_request, push, o with: base: <sha> en workflow_dispatch" >&2
+            exit 1
+          fi
+          git worktree add --detach /tmp/base "$BASE"
       # `--excluir ""` y `--permitidos ""` son el default del programa: vacio no acota nada.
       # `permitir` viaja una bandera por linea y no una lista por comas: una expresion como
       # `a.llamadas.get(k, 0)` lleva coma, y partirla la deja sin casar con nada.
