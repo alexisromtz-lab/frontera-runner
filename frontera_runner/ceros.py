@@ -116,6 +116,10 @@ def censar(raiz, permitidos=frozenset(), excluidos=EXCLUIDOS) -> dict:
     expresión exacta de la línea. Un `get` cuya clave no es una cadena literal publica
     `clave: null` y no se puede desactivar por clave: no hay nombre que declarar, así que tampoco
     hay clase que excusar — sólo la línea, si alguien la escribe entera.
+
+    `excluidos` son patrones de poda: se cotejan contra el nombre de cada directorio y de cada
+    archivo. Un archivo podado es superficie declarada fuera de alcance, no un hueco — pero sale
+    en `podados`, porque una exclusión que no se publica es un denominador que se encogió solo.
     """
     raiz = os.path.abspath(raiz)
     declarados = frozenset(permitidos)
@@ -137,6 +141,9 @@ def censar(raiz, permitidos=frozenset(), excluidos=EXCLUIDOS) -> dict:
                 continue
             ruta = os.path.join(actual, fichero)
             relativo = os.path.relpath(ruta, raiz)
+            if _podado(fichero, excluidos):
+                podados.append(relativo)
+                continue
             try:
                 with open(ruta, encoding="utf-8") as f:
                     arbol = ast.parse(f.read(), filename=relativo)
@@ -292,7 +299,8 @@ def main(argv=None) -> int:
                         help="una declaración literal por bandera, sin separador: es el canal de "
                              "las expresiones que llevan coma, como a.llamadas.get(k, 0)")
     parser.add_argument("--excluir", default="",
-                        help="patrones de directorio adicionales a podar, separados por comas")
+                        help="patrones de directorio o de archivo adicionales a podar, separados "
+                             "por comas; lo podado se publica en `podados`")
     parser.add_argument("--json", action="store_true", help="publicar el censo canónico")
     args = parser.parse_args(argv)
 

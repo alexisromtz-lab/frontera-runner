@@ -530,6 +530,18 @@ files that could not be parsed are named, with their reason, instead of vanishin
 That is django's own deliberately broken test fixture. A census that silently dropped it would be
 publishing a denominator it did not measure.
 
+A file that cannot be parsed pins the run at `2` until it leaves the declared scope, because a hole
+is not a clean sheet. `--excluir` is how a tree declares that scope, and it names files as well as
+directories: `--excluir tests_syntax_error.py` leaves out the one fixture and keeps the other 2921
+parsable files, where excluding its directory leaves out three parsable files to remove one. What
+was neither read nor parsed is published in `podados`, so a denominator that shrank says so.
+
+How many files a tree yields is a property of the tree *and of the interpreter that walks it*.
+django's 2922 `.py` files leave 1 unreadable under 3.14 and 6 under 3.11 — the extra five are
+syntax the older runtime does not know. The composite receipt publishes `interprete`
+(implementation, version, executable); the standalone census publishes what it read, not what read
+it.
+
 ### The same doctrine, one instrument short
 
 `frontera-runner` is the boundary between four instruments and a tree nobody here owns, so it has to
@@ -561,7 +573,6 @@ The other direction is also measured. `torproject/stem` —483 files, 219 of Pyt
 `NO_MEDIDO` for the whole census because one module-scope candidate carried an empty `qualname`;
 the instrument's own token for that scope is `<modulo>`, and that is what the boundary now accepts
 instead of discarding nine rows over one unnamed field.
-
 ### The boundary: 4 of 11 shapes of an unmeasured zero
 
 The two rules are narrow on purpose — a `get` whose second argument is a zero literal, and an `or`
@@ -661,7 +672,7 @@ the audit's own checkout, the ratchet's own checkout) saved 0–8 %.
 
 ## Tests
 
-Standard library only, 113 tests, four fake instruments written to a temporary
+Standard library only, 114 tests, four fake instruments written to a temporary
 `--raiz` so the subprocess boundary is exercised rather than mocked:
 
 ```
