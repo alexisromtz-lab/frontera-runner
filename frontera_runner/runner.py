@@ -232,6 +232,16 @@ def ejecutar(instrumento: inst.Instrumento, sujeto: str, raiz: str | None, triaj
     # instrument did produce are published, hole included.
     parcial = hecho.returncode in instrumento.parcial
     if clase == inst.SIN_SUJETO:
+        # The triage only admits this instrument when the walk counted test files, so an empty
+        # universe from the instrument is a disagreement, not an absence: `tqdm` ships its suite as
+        # `tests/tests_tqdm.py` and the instrument parses `test_*.py`. A green here would be a zero
+        # of the calculation read as a zero of the subject.
+        vistas = decision["insumos"].get("pruebas")
+        if isinstance(vistas, int) and vistas > 0:
+            registro.update({"estado": NO_MEDIDO, "razon": _limpiar(
+                f"SUJETO_CONTRADICHO: el paseo conto {vistas} archivo(s) de prueba y el "
+                f"instrumento no vio ninguno ({etiqueta})", *rutas_a_limpiar)})
+            return registro
         registro.update({"estado": NO_APLICABLE, "razon": f"EL_INSTRUMENTO_NO_VIO_SUJETO: {etiqueta}"})
         return registro
     if clase == NO_MEDIDO and not parcial:

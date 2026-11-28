@@ -61,8 +61,20 @@ def _archivos(sujeto: str) -> Iterable[str]:
             yield os.path.relpath(ruta, sujeto)
 
 
-def _es_prueba(nombre: str) -> bool:
-    return nombre.startswith("test_") and nombre.endswith(".py") or nombre.endswith("_test.py")
+COMPONENTES_DE_PRUEBA = frozenset({"test", "tests", "__tests__"})
+
+
+def _es_prueba(relativa: str) -> bool:
+    """`tqdm` ships `tests/tests_tqdm.py`: nineteen test modules that no `test_` prefix announces.
+
+    Counting only by filename made this frontier declare `SIN_ARCHIVOS_DE_PRUEBA` over a whole
+    suite, which is a zero of the calculation read as a zero of the subject.
+    """
+    partes = relativa.replace(os.sep, "/").split("/")
+    nombre = partes[-1]
+    if nombre.startswith(("test_", "tests_")) or nombre.endswith(("_test.py", "_tests.py")):
+        return True
+    return any(parte in COMPONENTES_DE_PRUEBA for parte in partes[:-1])
 
 
 def _es_typescript(nombre: str) -> bool:
@@ -93,7 +105,7 @@ def superficie(sujeto: str) -> dict:
         nombre = os.path.basename(rel)
         if nombre.endswith(".py"):
             python += 1
-            if _es_prueba(nombre):
+            if _es_prueba(rel):
                 pruebas += 1
         elif _es_typescript(nombre):
             typescript += 1
