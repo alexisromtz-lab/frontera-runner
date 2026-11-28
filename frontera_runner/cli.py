@@ -66,7 +66,7 @@ def _leer(ruta: str) -> dict | None:
     try:
         with open(ruta, encoding="utf-8") as f:
             datos = json.load(f)
-    except (OSError, json.JSONDecodeError):
+    except (OSError, UnicodeDecodeError, json.JSONDecodeError):
         return None
     return datos if isinstance(datos, dict) else None
 

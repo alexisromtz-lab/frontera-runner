@@ -40,6 +40,7 @@ import fnmatch
 import os
 import platform
 import sys
+import tokenize
 
 from .cli import RC_ARIDAD, RC_HALLAZGOS, RC_HUECO, RC_OK
 from .recibo import canonico
@@ -156,10 +157,17 @@ def censar(raiz, permitidos=frozenset(), excluidos=EXCLUIDOS) -> dict:
                 podados.append(relativo)
                 continue
             try:
-                with open(ruta, encoding="utf-8") as f:
+                # `tokenize.open` decodifica como decodifica el importador: lee la declaración de
+                # codificación del fuente (PEP 263). Abrir siempre en utf-8 tumbaba la corrida
+                # entera con un `UnicodeDecodeError` sin tipo —medido el 28-Nov-2026 sobre un
+                # archivo `latin_1` de un árbol ajeno— en vez de censarlo.
+                with tokenize.open(ruta) as f:
                     arbol = ast.parse(f.read(), filename=relativo)
             except SyntaxError:
                 ilegibles.append({"archivo": relativo, "error": "SINTAXIS"})
+                continue
+            except (UnicodeDecodeError, LookupError):
+                ilegibles.append({"archivo": relativo, "error": "CODIFICACION"})
                 continue
             except OSError:
                 ilegibles.append({"archivo": relativo, "error": "LECTURA"})

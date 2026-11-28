@@ -1329,6 +1329,34 @@ class CensoDeCerosImplicitos(unittest.TestCase):
             self.assertEqual(len(ceros.censar(caja)["hallazgos"]), 1)
             self.assertEqual(ceros.censar(caja, permitidos={"nuevos"})["hallazgos"], [])
 
+    def test_un_archivo_con_su_codificacion_declarada_se_censa_en_vez_de_tumbar_la_corrida(self):
+        """PEP 263: un `# coding: latin_1` es un archivo legible, no un error de lectura.
+
+        Medido el 28-Nov-2026 sobre `PyCQA/pylint`, que trae un fixture `latin_1` entre sus datos:
+        abrir siempre en utf-8 mataba la corrida entera con un `UnicodeDecodeError` sin tipo, y el
+        RC que quedaba en la terminal era el del interprete, no uno del censo. El importador de
+        Python ya sabe leer ese archivo; el censo lo lee igual que el importador.
+        """
+        with tempfile.TemporaryDirectory() as caja:
+            with open(os.path.join(caja, "viejo.py"), "wb") as f:
+                f.write(b"# coding: latin_1\nn = d.get('nuevos', 0)\nc = 'caf\xe9'\n")
+            censo = ceros.censar(caja)
+            self.assertEqual(censo["ilegibles"], [])
+            self.assertEqual([(h["archivo"], h["linea"]) for h in censo["hallazgos"]],
+                             [("viejo.py", 2)])
+            self.assertEqual(ceros.salida(censo), (ceros.RC_HALLAZGOS, "CON_HALLAZGOS"))
+
+    def test_un_archivo_que_no_se_puede_decodificar_es_un_hueco_con_su_nombre(self):
+        """Lo que si falla al decodificar sale como `CODIFICACION`, no como una excepcion."""
+        with tempfile.TemporaryDirectory() as caja:
+            with open(os.path.join(caja, "roto.py"), "wb") as f:
+                f.write(b"# coding: utf-8\nn = '\xe9'\n")
+            censo = ceros.censar(caja)
+            self.assertEqual(censo["ilegibles"], [{"archivo": "roto.py", "error": "CODIFICACION"}])
+            self.assertEqual(censo["archivos"], 0)
+            self.assertEqual(ceros.salida(censo), (ceros.RC_HUECO, "HUECO_DE_MEDICION"),
+                             "un archivo ilegible no puede leerse como un arbol limpio")
+
     def test_un_cero_de_clave_variable_no_tiene_nombre_que_excusar(self):
         """A `get` whose key is not a literal publishes `clave: null`, and no name disarms it."""
         with tempfile.TemporaryDirectory() as caja:
