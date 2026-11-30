@@ -1,0 +1,49 @@
+# HUELLA-VERIFY-RELEASE-PARITY-20261130
+# El Release y el indice son dos destinos del mismo commit, y hasta `v0.2.11` nadie comprobaba que
+# sirvieran los mismos bytes: el manifiesto del Release se cotejaba consigo mismo y el indice no lo
+# leia nadie. Este flujo cierra el par con un solo lector, `.github/scripts/paridad_indice_release.py`.
+#
+# Tres puertas, y la primera es la que corre siempre:
+#
+#   1. `publicar.yml` lo llama como flujo reutilizable al terminar sus dos trabajos (`needs:`).
+#      Es la unica puerta automatica: medido el 30-Nov-2026, un evento `release: published`
+#      disparado por `GITHUB_TOKEN` **no** crea corridas (GitHub exceptua solo `workflow_dispatch`
+#      y `repository_dispatch`), asi que dejar el disparo a `release:` seria una declaracion sin
+#      lector otra vez.
+#   2. `release: [published]` — cubre un Release que publique una mano o un token ajeno.
+#   3. `workflow_dispatch` con el tag: re-medir una version publicada sin empujar nada.
+name: verify-release-parity
+
+on:
+  workflow_call:
+    inputs:
+      tag:
+        description: "Etiqueta publicada cuyas tres piezas deben coincidir"
+        required: true
+        type: string
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: "Etiqueta publicada, por ejemplo v0.2.12"
+        required: true
+        type: string
+  release:
+    types: [published]
+
+permissions:
+  contents: read
+
+jobs:
+  paridad:
+    runs-on: ubuntu-latest
+    env:
+      TAG: ${{ inputs.tag || github.event.release.tag_name }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: el tag, el Release y el indice sirven la misma rueda
+        run: |
+          test -n "$TAG" || { echo "sin tag no hay sujeto que medir"; exit 2; }
+          python .github/scripts/paridad_indice_release.py "$TAG"
