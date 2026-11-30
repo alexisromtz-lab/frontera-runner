@@ -61,6 +61,12 @@ jobs:
         run: |
           ver=$(python -c "import tomllib,pathlib;print(tomllib.loads(pathlib.Path('pyproject.toml').read_text())['project']['version'])")
           python .github/scripts/guardia_indice.py "$ver"
+      # El reloj de la rueda es el del commit del tag, no el de la pared. Medido el 30-Nov-2026 en
+      # `v0.2.11`: los dos trabajos compilaban por su cuenta y sus ruedas salieron con contenidos
+      # identicos (mismo CRC en los 16 miembros) y sha256 distinto, porque el zip guarda la hora de
+      # compilacion. Con el reloj fijado, dos compilaciones del mismo commit dan la misma rueda.
+      - name: el reloj de la rueda es el del tag
+        run: echo "SOURCE_DATE_EPOCH=$(git log -1 --format=%ct)" >> "$GITHUB_ENV"
       - name: build
         run: |
           python -m pip install --quiet build
@@ -93,6 +99,8 @@ jobs:
           init=$(python -c "import pathlib,re;print(re.search(r'__version__\s*=\s*\"([^\"]+)\"',pathlib.Path('frontera_runner/__init__.py').read_text()).group(1))")
           test "$tag" = "$pyproject" && test "$tag" = "$init" || {
             echo "tag=$tag pyproject=$pyproject init=$init"; exit 1; }
+      - name: el reloj de la rueda es el del tag
+        run: echo "SOURCE_DATE_EPOCH=$(git log -1 --format=%ct)" >> "$GITHUB_ENV"
       - name: build
         run: |
           python -m pip install --quiet build

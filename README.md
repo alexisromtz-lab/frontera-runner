@@ -551,6 +551,16 @@ release wheel rebuilt with one byte changed inside one member: `DIVERGE` naming 
 fixture whose ZIP dates move so the containers *must* differ — so the red that must not appear and
 the green that must not appear are each read by a test.
 
+On the 0.2.11 pair (2026-11-30) the cause was neither the index nor the members: `publicar.yml`
+compiled the wheel in two separate jobs, and a ZIP records the hour it was written, so the two
+containers carry the same sixteen members — same CRCs, same sizes — and differ by two seconds in
+their headers (`03:30:26` against `03:30:28`). 0.2.11 is the last release where that can happen:
+both jobs now export `SOURCE_DATE_EPOCH` from the commit the tag names (`git log -1 --format=%ct`),
+which makes two builds of one commit the same bytes — measured twice, two seconds apart,
+`f7ae163e…` on both — and `tests/test_publicar.py` goes red if a job that compiles stops declaring
+that clock, or computes it without publishing it to `$GITHUB_ENV`. The index remains free to
+re-package, which is why `paridad` reads members and not containers.
+
 ## The age partition travels with the audit row
 
 `git-complement-audit` dates every row it reports by the newest ref tip whose tree still holds that
@@ -956,7 +966,7 @@ the audit's own checkout, the ratchet's own checkout) saved 0–8 %.
 
 ## Tests
 
-Standard library only, 158 tests, four fake instruments written to a temporary
+Standard library only, 163 tests, four fake instruments written to a temporary
 `--raiz` so the subprocess boundary is exercised rather than mocked:
 
 ```
