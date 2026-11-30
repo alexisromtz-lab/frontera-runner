@@ -19,17 +19,24 @@ en las dos, contra las dos ruedas distintas de arriba cuando el reloj era el de 
 
 LO QUE NO MIDE. Que el índice y el Release compartan bytes en una versión ya publicada: `v0.2.11`
 nació antes de este lector y sus dos artefactos siguen siendo gemelos de contenido, no de sha256.
-La primera versión que lo cumple es la que se corte desde este árbol.
+La primera versión que lo cumple es `v0.2.12` — medido el 30-Nov-2026 en los tres lados públicos,
+`cd93c24be02bfa714fd870245617d87af454b22df97fa5dfd5aa358114648006`, por
+`.github/scripts/paridad_indice_release.py` y por el trabajo `paridad` del propio flujo. Este módulo
+no mide esa igualdad: mide que el reloj de los dos trabajos sea el del tag y que el lector de la
+paridad siga existiendo y mordiendo. La igualdad en vivo la mide el lector, en cada tag.
 """
 
 from __future__ import annotations
 
+import importlib.util
 import pathlib
 import re
 import unittest
 
 RAIZ = pathlib.Path(__file__).resolve().parent.parent
 PUBLICAR = RAIZ / ".github" / "workflows" / "publicar.yml"
+PARIDAD = RAIZ / ".github" / "workflows" / "verify-release-parity.yml"
+SCRIPT_PARIDAD = RAIZ / ".github" / "scripts" / "paridad_indice_release.py"
 
 CONSTRUYE = re.compile(r"^\s*python -m build\b", re.MULTILINE)
 RELOJ = re.compile(r"SOURCE_DATE_EPOCH=\$\(git log -1 --format=%ct\)")
@@ -126,6 +133,125 @@ class ElRelojDeLaRuedaEsElDelTag(unittest.TestCase):
                 self.assertNotEqual(roto, original, "la mutación no cambió nada")
                 self.assertNotEqual(
                     violaciones(roto), [], f"la mutación «{nombre}» no hace fallar al lector"
+                )
+
+
+def violaciones_de_paridad(texto):
+    """La puerta automatica: exactamente un trabajo que llama al lector, y esperando a los dos."""
+    problemas = []
+    llamadores = [
+        nombre for nombre, bloque in trabajos(texto).items()
+        if "./.github/workflows/verify-release-parity.yml" in bloque
+    ]
+    if len(llamadores) != 1:
+        problemas.append(
+            "publicar.yml llama al lector de paridad %d veces, y tiene que llamarlo una sola vez: %r"
+            % (len(llamadores), llamadores)
+        )
+        return problemas
+    bloque = trabajos(texto)[llamadores[0]]
+    necesidades = re.search(r"^\s*needs:\s*\[(?P<lista>[^\]]*)\]", bloque, re.MULTILINE)
+    if necesidades is None:
+        problemas.append(
+            "el trabajo de paridad no depende de nada: correria antes de que exista el activo que mide"
+        )
+    elif {nombre.strip() for nombre in necesidades.group("lista").split(",")} != {"publicar", "activo"}:
+        problemas.append(
+            "la paridad tiene que esperar a los dos destinos que escriben, no a uno: %r"
+            % necesidades.group("lista")
+        )
+    return problemas
+
+
+def cargar_paridad():
+    especificacion = importlib.util.spec_from_file_location("paridad_indice_release", SCRIPT_PARIDAD)
+    modulo = importlib.util.module_from_spec(especificacion)
+    especificacion.loader.exec_module(modulo)
+    return modulo
+
+
+class LaParidadEntreIndiceYReleaseTieneLector(unittest.TestCase):
+    """El par que `publicar.yml` produce: las dos ruedas del mismo tag, cotejadas por un tercero.
+
+    El reloj fijado (`ElRelojDeLaRuedaEsElDelTag`) es una prediccion sobre el futuro; esto mide el
+    presente. Y la puerta automatica es la de `needs:`, no la del evento: un `release: published`
+    disparado por `GITHUB_TOKEN` no crea corridas, asi que un flujo que solo escuchara ese evento
+    seria otra declaracion sin lector.
+
+    El lector se ejercito en vivo antes de escribirse estas pruebas, sobre la version que nacio sin
+    el: `paridad_indice_release.py v0.2.11` responde RC 1 y nombra los dos lados —
+    `manifiesto=release=e93b0b31…` contra `indice=7ecd2c6a…` —, que son los digests medidos a mano
+    el 30-Nov-2026. `v0.2.12` es el primer verde: medido el mismo día en los tres lados,
+    `manifiesto=release=indice=cd93c24b…48006`.
+    """
+
+    # Los ordinales de este archivo son una secuencia de archivo, no de clase: dos clases que
+    # empiecen en `test_00` hacen que `test-ordinal-ratchet` publique cinco colisiones `shared` y
+    # el diff del propio repositorio las cuente como regresión.
+
+    def test_05_el_flujo_tiene_las_tres_puertas(self):
+        texto = PARIDAD.read_text(encoding="utf-8")
+        for puerta in ("workflow_call:", "workflow_dispatch:", "release:"):
+            with self.subTest(puerta=puerta):
+                self.assertIn(puerta, texto, "verify-release-parity.yml no abre la puerta %s" % puerta)
+        self.assertRegex(texto, r"types:\s*\[\s*published\s*\]")
+
+    def test_06_la_puerta_automatica_es_un_needs(self):
+        self.assertEqual(violaciones_de_paridad(leer()), [])
+
+    def test_07_el_flujo_rechaza_un_tag_vacio_y_nombra_el_sujeto(self):
+        texto = PARIDAD.read_text(encoding="utf-8")
+        self.assertIn('paridad_indice_release.py "$TAG"', texto)
+        self.assertRegex(
+            texto,
+            r"test -n \"\$TAG\"",
+            "sin la guarda, un despacho sin tag mediria la cadena vacia y el lector no tendria sujeto",
+        )
+
+    def test_08_el_lector_muerde_sobre_las_tres_piezas(self):
+        paridad = cargar_paridad()
+        igual = "a" * 64
+        self.assertEqual(paridad.comparar(igual, igual, igual)[0], 0)
+        casos = {
+            "el indice sirve otra rueda": paridad.comparar(igual, igual, "b" * 64),
+            "el Release no coincide con su propio manifiesto": paridad.comparar(igual, "b" * 64, igual),
+            "un lado vacio como dos globs vacios": paridad.comparar(igual, igual, ""),
+            "un lado que no es un sha256": paridad.comparar(igual, igual, "a" * 63),
+        }
+        for nombre, (rc, mensaje) in casos.items():
+            with self.subTest(caso=nombre):
+                self.assertEqual(rc, 1, "«%s» no enrojece al lector: %s" % (nombre, mensaje))
+                self.assertIsInstance(mensaje, str)
+
+    def test_09_el_manifiesto_nombra_una_sola_rueda(self):
+        paridad = cargar_paridad()
+        nombre, digest = paridad.rueda_del_manifiesto(
+            "%s  frontera_runner-9.9.9-py3-none-any.whl\n%s  frontera_runner-9.9.9.tar.gz\n"
+            % ("c" * 64, "d" * 64)
+        )
+        self.assertEqual((nombre, digest), ("frontera_runner-9.9.9-py3-none-any.whl", "c" * 64))
+        for nombre_caso, texto in {
+            "dos ruedas": "%s  a-1-py3-none-any.whl\n%s  b-1-py3-none-any.whl\n" % ("c" * 64, "d" * 64),
+            "ninguna": "%s  a-1.tar.gz\n" % ("c" * 64,),
+            "vacio": "",
+        }.items():
+            with self.subTest(caso=nombre_caso):
+                with self.assertRaises(ValueError):
+                    paridad.rueda_del_manifiesto(texto)
+
+    def test_10_quitar_el_needs_apaga_la_puerta_automatica(self):
+        original = leer()
+        for nombre, roto in (
+            ("el trabajo sin needs", re.sub(r"^    needs: \[publicar, activo\]\n", "", original,
+                                            count=1, flags=re.MULTILINE)),
+            ("la llamada fuera", original.replace("./.github/workflows/verify-release-parity.yml", "")),
+            ("esperando solo al indice", original.replace("needs: [publicar, activo]",
+                                                          "needs: [publicar]")),
+        ):
+            with self.subTest(mutacion=nombre):
+                self.assertNotEqual(roto, original, "la mutacion no cambio nada")
+                self.assertNotEqual(
+                    violaciones_de_paridad(roto), [], "la mutacion «%s» no hace fallar al lector" % nombre
                 )
 
 

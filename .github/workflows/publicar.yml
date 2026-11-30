@@ -115,3 +115,14 @@ jobs:
             --title "$tag" --notes "Activo construido desde el tag \`$tag\`: la rueda que el README cita y su SHA256SUMS."
           gh release upload "$tag" dist/* --clobber
           gh release view "$tag" --json assets --jq '.assets[].name'
+
+  # Los dos destinos escriben, y hasta `v0.2.11` nadie comprobaba que escribieran lo mismo: el
+  # manifiesto del Release acreditaba una rueda que el indice no servia. Este trabajo no publica
+  # nada; mide. Depende de los dos porque su sujeto es justamente el par que ellos producen, y un
+  # evento `release:` disparado por `GITHUB_TOKEN` no abriria ninguna corrida — por eso el lector se
+  # llama aqui y no se espera a que alguien lo despache.
+  paridad:
+    needs: [publicar, activo]
+    uses: ./.github/workflows/verify-release-parity.yml
+    with:
+      tag: ${{ inputs.tag || github.ref_name }}

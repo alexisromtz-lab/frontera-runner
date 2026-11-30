@@ -4,7 +4,7 @@
 # al JSON canónico) y `rc`, y falla con el mismo código que el binario: una compuerta que siempre
 # pasa no es una compuerta.
 #
-#   - uses: alexisromtz-lab/frontera-runner@v0.2.11
+#   - uses: alexisromtz-lab/frontera-runner@v0.2.12
 #     with:
 #       base: /tmp/base          # opcional: un árbol ya materializado por el llamador
 #       excluir: "bench,tests"   # opcional: scope declarado, no una exención
