@@ -1,0 +1,103 @@
+# HUELLA-ACTION-COMPUESTA-20261130
+# El acto como *paso*, no como flujo reutilizable: `reusable-ceros.yml` publica un job entero y el
+# llamador no puede leer su recibo desde el siguiente paso. Este archivo publica `censo` (la ruta
+# al JSON canónico) y `rc`, y falla con el mismo código que el binario: una compuerta que siempre
+# pasa no es una compuerta.
+#
+#   - uses: alexisromtz-lab/frontera-runner@v0.2.11
+#     with:
+#       base: /tmp/base          # opcional: un árbol ya materializado por el llamador
+#       excluir: "bench,tests"   # opcional: scope declarado, no una exención
+#
+# Cero instalaciones: el módulo corre desde el árbol de esta acción con `PYTHONPATH`, así que no
+# hay `pip install` en la ruta crítica ni una versión que resolver por red.
+name: ceros implícitos
+description: >-
+  Censa los ceros escritos a mano sobre un árbol y publica el delta contra una base.
+  RC 0 sin ceros nuevos, RC 1 si el cambio añade uno, RC 2 si algún lado no se pudo leer.
+author: alexisromtz-lab
+
+branding:
+  icon: shield
+  color: purple
+
+inputs:
+  raiz:
+    description: "árbol a censar, relativo al workspace; con base, es el head"
+    required: false
+    default: "."
+  base:
+    description: >-
+      ruta a un árbol de base ya materializado (por ejemplo un worktree del llamador). Vacío deja
+      el acto en censo sin delta: un delta sin minuendo no resta nada.
+    required: false
+    default: ""
+  excluir:
+    description: "directorios o archivos a podar, separados por comas; lo podado se publica en `podados`"
+    required: false
+    default: ""
+  permitidos:
+    description: "claves de get cuyo cero está declarado, separadas por comas"
+    required: false
+    default: ""
+  permitir:
+    description: >-
+      expresiones declaradas, una por línea; es el canal de las que llevan coma dentro, como
+      a.llamadas.get(k, 0), que `permitidos` partiría por la mitad
+    required: false
+    default: ""
+
+outputs:
+  rc:
+    description: >-
+      0 sin ceros nuevos · 1 cero nuevo · 2 NO_MEDIDO. El paso falla con el mismo código, así que
+      un `continue-on-error: true` es la única forma de leerlo sin detener el job.
+    value: ${{ steps.censo.outputs.rc }}
+  censo:
+    description: >-
+      ruta absoluta al censo canónico en JSON, para que un paso posterior pueda citarlo sin
+      volver a medir.
+    value: ${{ steps.censo.outputs.censo }}
+
+runs:
+  using: composite
+  steps:
+    - name: censo
+      id: censo
+      shell: bash
+      env:
+        PYTHONPATH: ${{ github.action_path }}
+        IN_RAIZ: ${{ inputs.raiz }}
+        IN_BASE: ${{ inputs.base }}
+        IN_EXCLUIR: ${{ inputs.excluir }}
+        IN_PERMITIDOS: ${{ inputs.permitidos }}
+        IN_PERMITIR: ${{ inputs.permitir }}
+      run: |
+        set -u
+        args=(--json)
+        if [ -n "${IN_EXCLUIR}" ]; then args+=(--excluir "${IN_EXCLUIR}"); fi
+        if [ -n "${IN_PERMITIDOS}" ]; then args+=(--permitidos "${IN_PERMITIDOS}"); fi
+        # Una bandera por línea: `permitidos` parte por coma y una expresión con coma dentro
+        # llegaría rota a comparar contra cualquier cosa.
+        while IFS= read -r linea; do
+          linea="${linea%$'\r'}"
+          if [ -n "${linea}" ]; then args+=(--permitir "${linea}"); fi
+        done <<< "${IN_PERMITIR}"
+        if [ -n "${IN_BASE}" ]; then args+=(--base "${IN_BASE}"); fi
+
+        censo="${RUNNER_TEMP:-${TMPDIR:-/tmp}}/ceros.json"
+        py=python3
+        command -v "${py}" >/dev/null 2>&1 || py=python
+        set +e
+        "${py}" -m frontera_runner.ceros "${args[@]}" "${IN_RAIZ}" > "${censo}"
+        rc=$?
+        set -e
+        cat "${censo}"
+        if [ -n "${GITHUB_OUTPUT:-}" ]; then
+          {
+            echo "rc=${rc}"
+            echo "censo=${censo}"
+          } >> "${GITHUB_OUTPUT}"
+        fi
+        if [ "${rc}" -eq 0 ]; then exit 0; fi
+        exit "${rc}"
