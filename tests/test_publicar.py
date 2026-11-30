@@ -19,7 +19,11 @@ en las dos, contra las dos ruedas distintas de arriba cuando el reloj era el de 
 
 LO QUE NO MIDE. Que el índice y el Release compartan bytes en una versión ya publicada: `v0.2.11`
 nació antes de este lector y sus dos artefactos siguen siendo gemelos de contenido, no de sha256.
-La primera versión que lo cumple es la que se corte desde este árbol.
+La primera versión que lo cumple es `v0.2.12` — medido el 30-Nov-2026 en los tres lados públicos,
+`cd93c24be02bfa714fd870245617d87af454b22df97fa5dfd5aa358114648006`, por
+`.github/scripts/paridad_indice_release.py` y por el trabajo `paridad` del propio flujo. Este módulo
+no mide esa igualdad: mide que el reloj de los dos trabajos sea el del tag y que el lector de la
+paridad siga existiendo y mordiendo. La igualdad en vivo la mide el lector, en cada tag.
 """
 
 from __future__ import annotations
@@ -177,20 +181,25 @@ class LaParidadEntreIndiceYReleaseTieneLector(unittest.TestCase):
     El lector se ejercito en vivo antes de escribirse estas pruebas, sobre la version que nacio sin
     el: `paridad_indice_release.py v0.2.11` responde RC 1 y nombra los dos lados —
     `manifiesto=release=e93b0b31…` contra `indice=7ecd2c6a…` —, que son los digests medidos a mano
-    el 30-Nov-2026. La primera version que el lector debe ver en verde es `v0.2.12`.
+    el 30-Nov-2026. `v0.2.12` es el primer verde: medido el mismo día en los tres lados,
+    `manifiesto=release=indice=cd93c24b…48006`.
     """
 
-    def test_00_el_flujo_tiene_las_tres_puertas(self):
+    # Los ordinales de este archivo son una secuencia de archivo, no de clase: dos clases que
+    # empiecen en `test_00` hacen que `test-ordinal-ratchet` publique cinco colisiones `shared` y
+    # el diff del propio repositorio las cuente como regresión.
+
+    def test_05_el_flujo_tiene_las_tres_puertas(self):
         texto = PARIDAD.read_text(encoding="utf-8")
         for puerta in ("workflow_call:", "workflow_dispatch:", "release:"):
             with self.subTest(puerta=puerta):
                 self.assertIn(puerta, texto, "verify-release-parity.yml no abre la puerta %s" % puerta)
         self.assertRegex(texto, r"types:\s*\[\s*published\s*\]")
 
-    def test_01_la_puerta_automatica_es_un_needs(self):
+    def test_06_la_puerta_automatica_es_un_needs(self):
         self.assertEqual(violaciones_de_paridad(leer()), [])
 
-    def test_02_el_flujo_rechaza_un_tag_vacio_y_nombra_el_sujeto(self):
+    def test_07_el_flujo_rechaza_un_tag_vacio_y_nombra_el_sujeto(self):
         texto = PARIDAD.read_text(encoding="utf-8")
         self.assertIn('paridad_indice_release.py "$TAG"', texto)
         self.assertRegex(
@@ -199,7 +208,7 @@ class LaParidadEntreIndiceYReleaseTieneLector(unittest.TestCase):
             "sin la guarda, un despacho sin tag mediria la cadena vacia y el lector no tendria sujeto",
         )
 
-    def test_03_el_lector_muerde_sobre_las_tres_piezas(self):
+    def test_08_el_lector_muerde_sobre_las_tres_piezas(self):
         paridad = cargar_paridad()
         igual = "a" * 64
         self.assertEqual(paridad.comparar(igual, igual, igual)[0], 0)
@@ -214,7 +223,7 @@ class LaParidadEntreIndiceYReleaseTieneLector(unittest.TestCase):
                 self.assertEqual(rc, 1, "«%s» no enrojece al lector: %s" % (nombre, mensaje))
                 self.assertIsInstance(mensaje, str)
 
-    def test_04_el_manifiesto_nombra_una_sola_rueda(self):
+    def test_09_el_manifiesto_nombra_una_sola_rueda(self):
         paridad = cargar_paridad()
         nombre, digest = paridad.rueda_del_manifiesto(
             "%s  frontera_runner-9.9.9-py3-none-any.whl\n%s  frontera_runner-9.9.9.tar.gz\n"
@@ -230,7 +239,7 @@ class LaParidadEntreIndiceYReleaseTieneLector(unittest.TestCase):
                 with self.assertRaises(ValueError):
                     paridad.rueda_del_manifiesto(texto)
 
-    def test_05_quitar_el_needs_apaga_la_puerta_automatica(self):
+    def test_10_quitar_el_needs_apaga_la_puerta_automatica(self):
         original = leer()
         for nombre, roto in (
             ("el trabajo sin needs", re.sub(r"^    needs: \[publicar, activo\]\n", "", original,

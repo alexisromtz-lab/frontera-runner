@@ -522,6 +522,25 @@ artifact is judged by packaging it never promised to preserve. What a team does 
 never clears is turn the check off — and a supply-chain check that has been turned off is the one
 that was supposed to catch substitution.
 
+That red cleared on `0.2.12` without anybody turning the check off: the fix was to make the build a
+function of the commit, so the container stops being a property of the hour. Measured on
+2026-11-30 against the three public sides of the release, `sha256(manifiesto) = sha256(release) =
+sha256(indice) = cd93c24be02bfa714fd870245617d87af454b22df97fa5dfd5aa358114648006`. The measurement
+is a program, not a session: `.github/scripts/paridad_indice_release.py <tag>` fetches the asset the
+release names, the bytes the index serves through
+`https://pypi.org/pypi/frontera-runner/<version>/json`, and hashes what arrives rather than the digest
+each side publishes about itself. RC `0` is the three-way equality, `1` a difference (each side named
+with its own digest), `2` `NO_MEDIDO`. It was exercised on the version that was born without it:
+`paridad_indice_release.py 0.2.11` answers RC `1` and names `manifiesto=release=e93b0b31…` against
+`indice=7ecd2c6a…`.
+
+Two things a green here still does not say. The equality is about *this* release: a tag cut before
+the clock was in place keeps its two containers, and this reader would report it red forever, which
+is the truth about that tag. And the member check above is not retired by the container check — a
+green `sha256sum -c` says the index served the file the release published, while `frontera-runner
+paridad` says the fifteen members survived whoever repackaged it. The first is a promise about a
+file, the second about the code inside it.
+
 ```
 frontera-runner paridad <rueda_del_indice> <rueda_del_release> [--json]
 ```
